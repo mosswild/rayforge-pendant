@@ -12,9 +12,13 @@
 
 ## Screenshots
 
-| Main Pendant View | Collapsed Jog (DRO Bar) | Edit Mode & Tile Inspector |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/pendant_main.png" alt="Main Pendant View" width="260" /> | <img src="docs/screenshots/pendant_collapsed.png" alt="Collapsed Jog View" width="260" /> | <img src="docs/screenshots/pendant_edit_mode.png" alt="Edit Mode and Tile Inspector" width="260" /> |
+| Main Pendant View | Live Enclosure Webcam |
+| :---: | :---: |
+| <img src="docs/screenshots/pendant_main.png" alt="Main Pendant View" width="300" /> | <img src="docs/screenshots/pendant_webcam.png" alt="Live Enclosure Webcam View" width="300" /> |
+
+| Collapsed Jog (DRO Bar) | Edit Mode & Tile Inspector |
+| :---: | :---: |
+| <img src="docs/screenshots/pendant_collapsed.png" alt="Collapsed Jog View" width="300" /> | <img src="docs/screenshots/pendant_edit_mode.png" alt="Edit Mode and Tile Inspector" width="300" /> |
 
 ## Why a Rayforge Addon?
 Rayforge's built-in **Machine → Macros** submenu buries frequently used laser workflow commands (`Crosshair On/Off`, `Zero Origin at Crosshair`, `Enclosure Fan On/Off`, `Park Head`, `Return to Origin`) several clicks deep. Serving the pendant directly from a **Rayforge (`1.15.0-beta5+`) addon** lets you open it on your phone, tablet, or any browser on your local Wi-Fi—no dedicated hardware or native app install required—while keeping Rayforge as the **single source of truth**:
