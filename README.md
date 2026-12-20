@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <em>In CNC and laser fabrication, a <strong>pendant</strong> is a handheld remote controller you use while standing right at the machine to jog axes, align workpieces, set origin, and stop jobs without walking back to the computer. <strong>Rayforge Pendant</strong> turns your phone, tablet, or any browser on your local Wi-Fi into one—no dedicated hardware required.</em>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/pendant_main.png" alt="Rayforge Pendant Main View" width="320" />
 </p>
 
