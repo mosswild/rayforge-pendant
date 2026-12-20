@@ -32,7 +32,8 @@ license:
 screenshots:
   - docs/screenshots/pendant_main.png
   - docs/screenshots/pendant_webcam.png
-  - docs/screenshots/pendant_collapsed.png
   - docs/screenshots/pendant_edit_mode.png
+  - docs/screenshots/rayforge_qr_dialog.png
+  - docs/screenshots/rayforge_settings.png
 provides:
   frontend: "rayforge_pendant.frontend"

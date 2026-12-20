@@ -44,22 +44,26 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
 
 ---
 
-## Compact Jogging & Collapsible DRO Bar
+## Rayforge Integration: QR Quick-Connect & Preferences
 
 <table>
   <tr>
-    <td width="300" align="center">
-      <img src="docs/screenshots/pendant_collapsed.png" alt="Collapsed Jog DRO Bar" width="270" />
+    <td width="270" align="center">
+      <img src="docs/screenshots/rayforge_qr_dialog.png" alt="Rayforge Web Pendant QR Dialog" width="245" />
     </td>
     <td valign="top">
       <ul>
-        <li><strong>Circular CNC-style XY ring:</strong> Precision quarter-wedge touch targets with a recessed <code>XY</code> hub and sky-blue tap feedback.</li>
-        <li><strong>Vertical Z rocker &amp; step pills:</strong> Smooth <code>Z+ / Z−</code> pill rocker paired with tap-only <code>0.1</code>, <code>1</code>, <code>10</code>, and <code>100 mm</code> increments (prevents runaway buffered moves over Wi-Fi).</li>
-        <li><strong>Collapsible to a slim DRO bar:</strong> Tap <strong>Hide</strong> to fold the jog pad away and keep a live <code>X · Y · Z</code> readout while maximizing room for macro tiles.</li>
+        <li><strong>One-scan QR connect:</strong> Open <strong>Tools → Web Pendant &amp; QR Code...</strong> in Rayforge and point your phone camera at the screen—no typing IP addresses.</li>
+        <li><strong>Compact circular jog pad:</strong> Precision quarter-wedge XY ring, vertical <code>Z+ / Z−</code> pill rocker, and tap-only <code>0.1 / 1 / 10 / 100 mm</code> steps that collapse into a slim <code>X · Y · Z</code> DRO bar.</li>
+        <li><strong>Native Rayforge Settings:</strong> Configure enable/disable, port, optional PIN/token, and camera URL override (with a built-in <strong>Preview</strong> test button) right inside <strong>Settings → Web Pendant</strong>.</li>
       </ul>
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/screenshots/rayforge_settings.png" alt="Rayforge Web Pendant Settings Page" width="540" />
+</p>
 
 ---
 
