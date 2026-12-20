@@ -19,6 +19,7 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
 
 - Reads macros, camera config, and live status directly from the active Rayforge machine profile (`machine.macros`, `machine.cameras`).
 - Triggers native Rayforge actions (**Pointer Alignment**, **Frame**, **Frame Outline**, **Home**, **Send Job**, **Pause/Resume**, **Jog**, **STOP JOB**) safely on the GTK main loop (`GLib.idle_add`).
+- **Compact circular jog pad:** Precision quarter-wedge XY ring, vertical `Z+ / Z−` pill rocker, and tap-only `0.1 / 1 / 10 / 100 mm` steps that collapse into a slim `X · Y · Z` DRO bar.
 - Uses Rayforge's bundled `aiohttp` with **zero extra Python dependencies**.
 
 ---
@@ -54,7 +55,7 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
     <td valign="top">
       <ul>
         <li><strong>One-scan QR connect:</strong> Open <strong>Tools → Web Pendant &amp; QR Code...</strong> in Rayforge and point your phone camera at the screen—no typing IP addresses.</li>
-        <li><strong>Compact circular jog pad:</strong> Precision quarter-wedge XY ring, vertical <code>Z+ / Z−</code> pill rocker, and tap-only <code>0.1 / 1 / 10 / 100 mm</code> steps that collapse into a slim <code>X · Y · Z</code> DRO bar.</li>
+        <li><strong>Full-screen iOS &amp; Android PWA:</strong> Tap <strong>Share → Add to Home Screen</strong> in Safari to install it as a chrome-free app with the custom Rayforge Pendant icon.</li>
         <li><strong>Native Rayforge Settings:</strong> Configure enable/disable, port, optional PIN/token, and camera URL override (with a built-in <strong>Preview</strong> test button) right inside <strong>Settings → Web Pendant</strong>.</li>
       </ul>
     </td>
