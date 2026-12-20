@@ -1,23 +1,38 @@
 name: rayforge_pendant
-display_name: "Web Pendant"
-description: "Touch-friendly local Wi-Fi web pendant for Rayforge macros, jogging, framing, and job control"
+display_name: "Rayforge Pendant"
+description: "Customizable, mobile-friendly Wi-Fi web pendant for laser macros, jogging, framing, and job control"
 long_description: |
-  Serves a mobile-first local Wi-Fi web pendant (PWA) directly from Rayforge.
-  Open it on your phone, tablet, or any browser on your local network—no
-  dedicated hardware or native app install required.
+  Serves a mobile-first local Wi-Fi web pendant (PWA) directly from Rayforge
+  on port `8765`—open it on your phone, tablet, or any browser on your local
+  network with no dedicated hardware or native app install required.
 
-  - **Unified 4-column tile grid**: single macros, composite ON/OFF macro
-    toggles, and built-in Rayforge actions (Pointer Alignment, Frame, Home,
+  - **Compact circular jog pad**: segmented XY ring, vertical Z+/Z− pill
+    rocker, and tap-only `0.1 / 1 / 10 / 100 mm` step increments, collapsible
+    into a slim `X · Y · Z` DRO bar
+  - **Unified 4-column tile grid**: single macros, auto-paired ON/OFF toggle
+    macros, and built-in Rayforge actions (Pointer Alignment, Frame, Home,
     Send Job, Pause/Resume) with live drag-and-resize edit mode
-  - **Safe jogging & job control**: tap-only X/Y/Z jogging, 1.2s press-and-hold
-    guard on Send Job, and an always-visible sticky red STOP bar
-  - **Optional webcam preview & PIN**: proxy your OctoPrint webcam feed and
-    optionally gate LAN access with a PIN embedded in the QR code
+  - **Workshop safety**: 1.2s press-and-hold guard on Send Job, instant
+    single-tap STOP JOB bar, and optional PIN/token access control
+  - **Live webcam preview**: auto-detects HTTP/HTTPS cameras configured on
+    your Rayforge machine (e.g., OctoPrint) with an inline preview tester in
+    Preferences
+
+  Open **Tools → Web Pendant & QR Code...** to scan the LAN URL from your
+  phone, or configure port, webcam URL, and optional PIN under
+  **Preferences → Web Pendant**.
 api_version: 27
+depends: []
 default_state: "enabled"
 author:
-  name: "cfaber"
-provides:
-  frontend: "rayforge_pendant.frontend"
+  name: "mosswild"
+  email: "31755523+mosswild@users.noreply.github.com"
 license:
   name: "MIT"
+screenshots:
+  - docs/screenshots/pendant_main.png
+  - docs/screenshots/pendant_webcam.png
+  - docs/screenshots/pendant_collapsed.png
+  - docs/screenshots/pendant_edit_mode.png
+provides:
+  frontend: "rayforge_pendant.frontend"
