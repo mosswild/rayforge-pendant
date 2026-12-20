@@ -16,6 +16,7 @@ interface TileGridProps {
   onTilePress: (tile: PendantTile) => void;
   onUpdateTiles: (tiles: PendantTile[]) => void;
   onDeleteTile: (id: string) => void;
+  onAddTileAt: (col: number, row: number) => void;
 }
 
 function tilesOverlap(a: PendantTile, b: PendantTile): boolean {
@@ -65,6 +66,7 @@ export const TileGrid: React.FC<TileGridProps> = ({
   onTilePress,
   onUpdateTiles,
   onDeleteTile,
+  onAddTileAt,
 }) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [draftTiles, setDraftTiles] = useState<PendantTile[] | null>(null);
@@ -185,17 +187,38 @@ export const TileGrid: React.FC<TileGridProps> = ({
         }}
       >
         {editMode &&
-          Array.from({ length: editRows * COLS }).map((_, idx) => (
-            <div
-              key={`slot-${idx}`}
-              className="grid-slot-guide"
-              style={{
-                gridColumn: `${(idx % COLS) + 1}`,
-                gridRow: `${Math.floor(idx / COLS) + 1}`,
-              }}
-              aria-hidden="true"
-            />
-          ))}
+          Array.from({ length: editRows * COLS }).map((_, idx) => {
+            const col = idx % COLS;
+            const row = Math.floor(idx / COLS);
+            const isOccupied = activeTiles.some(
+              (t) =>
+                col >= t.col &&
+                col < t.col + t.w &&
+                row >= t.row &&
+                row < t.row + t.h,
+            );
+            if (isOccupied) return null;
+            return (
+              <button
+                key={`slot-${col}-${row}`}
+                type="button"
+                className="grid-slot-guide"
+                style={{
+                  gridColumn: `${col + 1}`,
+                  gridRow: `${row + 1}`,
+                }}
+                aria-label={`Add tile at column ${col + 1}, row ${row + 1}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddTileAt(col, row);
+                }}
+              >
+                <span className="grid-slot-plus" aria-hidden="true">
+                  +
+                </span>
+              </button>
+            );
+          })}
 
         {activeTiles.map((tile) => (
           <TileCard

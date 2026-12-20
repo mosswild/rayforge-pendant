@@ -174,8 +174,10 @@ export const App: React.FC = () => {
     [handleAction],
   );
 
-  const handleAddTile = () => {
-    const nextRow = layout.tiles.reduce((m, t) => Math.max(m, t.row + t.h), 0);
+  const handleAddTile = (targetCol?: number, targetRow?: number) => {
+    const fallbackRow = layout.tiles.reduce((m, t) => Math.max(m, t.row + t.h), 0);
+    const col = targetCol !== undefined ? targetCol : 0;
+    const row = targetRow !== undefined ? targetRow : fallbackRow;
     const firstMacro = state?.macros?.[0];
     const newTile: PendantTile = {
       id: `tile_${Date.now()}`,
@@ -193,15 +195,15 @@ export const App: React.FC = () => {
             icon: "frame",
             color: "#a855f7",
           }),
-      col: 0,
-      row: nextRow,
+      col,
+      row,
       w: 1,
       h: 1,
       show_label: true,
     } as PendantTile;
 
     const next = { ...layout, tiles: [...layout.tiles, newTile] };
-    void persistLayout(next);
+    persistLayout(next, true);
     setSelectedTileId(newTile.id);
   };
 
@@ -285,6 +287,7 @@ export const App: React.FC = () => {
           onTilePress={handleTilePress}
           onUpdateTiles={(tiles) => persistLayout({ ...layout, tiles }, true)}
           onDeleteTile={handleDeleteTile}
+          onAddTileAt={(col, row) => handleAddTile(col, row)}
         />
       </main>
 
