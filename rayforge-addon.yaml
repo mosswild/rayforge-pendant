@@ -12,7 +12,7 @@ long_description: |
   - **Unified 4-column tile grid**: single macros, auto-paired ON/OFF toggle
     macros, and built-in Rayforge actions (Pointer Alignment, Frame, Home,
     Send Job, Pause/Resume) with live drag-and-resize edit mode
-  - **Workshop safety**: 1.2s press-and-hold guard on Send Job, instant
+  - **Workshop safety**: two-step confirmation dialog on Send Job, instant
     single-tap STOP JOB bar, and optional PIN/token access control
   - **Live webcam preview**: auto-detects HTTP/HTTPS cameras configured on
     your Rayforge machine (e.g., OctoPrint) with an inline preview tester in

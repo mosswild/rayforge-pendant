@@ -16,6 +16,7 @@ import { TileGrid } from "./components/TileGrid";
 import { EditInspector } from "./components/EditInspector";
 import { StopBar } from "./components/StopBar";
 import { PinGate } from "./components/PinGate";
+import { SendJobDialog } from "./components/SendJobDialog";
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string>(() => readStoredToken());
@@ -33,6 +34,7 @@ export const App: React.FC = () => {
   const [editMode, setEditMode] = useState(false);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [inspectorStateTab, setInspectorStateTab] = useState<"on" | "off">("on");
+  const [confirmSendOpen, setConfirmSendOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const saveSeqRef = useRef<number>(0);
@@ -168,6 +170,10 @@ export const App: React.FC = () => {
           off_macro_uid: tile.off_macro_uid,
         });
       } else if (tile.kind === "builtin") {
+        if (tile.action === "send_job") {
+          setConfirmSendOpen(true);
+          return;
+        }
         void handleAction({ type: "builtin", action: tile.action }, tile.label);
       }
     },
@@ -315,6 +321,16 @@ export const App: React.FC = () => {
       )}
 
       <PinGate open={needsPin} error={pinError} onSubmit={handlePinSubmit} />
+
+      <SendJobDialog
+        open={confirmSendOpen}
+        machineName={state?.machine_name || "machine"}
+        onCancel={() => setConfirmSendOpen(false)}
+        onConfirm={() => {
+          setConfirmSendOpen(false);
+          void handleAction({ type: "builtin", action: "send_job" }, "Job started");
+        }}
+      />
     </div>
   );
 };

@@ -36,7 +36,7 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
       <ul>
         <li><strong>Auto-detected camera feed:</strong> Automatically picks up HTTP/HTTPS cameras configured on your Rayforge machine (or override in <strong>Preferences → Web Pendant</strong> with an inline <strong>Preview</strong> test button).</li>
         <li><strong>Flicker-free mobile streaming:</strong> Proxied through the addon with snapshot frame preloading so it works smoothly on iOS Safari without CORS issues.</li>
-        <li><strong>1.2s Hold-to-Send guard:</strong> <code>Send Job</code> requires a 1.2-second press-and-hold so an accidental tap can never fire the laser.</li>
+        <li><strong>Two-step Send Job confirmation:</strong> Tapping <code>Send Job</code> opens a safety confirmation dialog (with <strong>Cancel</strong> focused by default) so an accidental bump can never fire the laser.</li>
         <li><strong>Instant STOP JOB bar:</strong> Muted while idle, bright red during <code>RUN</code> / <code>HOLD</code>, and always single-tap immediate cancel.</li>
         <li><strong>Optional LAN PIN:</strong> Gate local network access in Preferences—the Rayforge QR code embeds the token for one-scan phone sign-in.</li>
       </ul>

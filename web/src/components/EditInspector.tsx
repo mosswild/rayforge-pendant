@@ -17,7 +17,7 @@ const BUILTIN_OPTIONS: { value: BuiltinAction; label: string }[] = [
   { value: "home_x", label: "Home X" },
   { value: "home_y", label: "Home Y" },
   { value: "home_z", label: "Home Z" },
-  { value: "send_job", label: "Send Job (Hold 1.2s)" },
+  { value: "send_job", label: "Send Job (Confirm Dialog)" },
   { value: "pause_resume", label: "Pause / Resume" },
 ];
 
