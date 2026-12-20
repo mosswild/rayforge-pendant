@@ -89,9 +89,14 @@ def test_health_state_actions_and_layout_sync(tmp_path: Path):
                 assert ws_msg["type"] == "layout_update"
                 assert ws_msg["layout"]["jog_collapsed"] is True
 
-            # 7. Unconfigured webcam returns 404
+            # 7. Unconfigured webcam returns 404; job preview returns 200 image
             r_cam = await client.get("/api/webcam")
             assert r_cam.status == 404
+
+            r_prev = await client.get("/api/preview")
+            assert r_prev.status == 200
+            assert r_prev.content_type.startswith("image/")
+            assert len(await r_prev.read()) > 50
 
         bridge.detach()
 
@@ -126,6 +131,8 @@ def test_optional_pin_auth_enforced(tmp_path: Path):
 
             # Query param token -> 200
             assert (await client.get("/api/state?token=4321")).status == 200
+            assert (await client.get("/api/preview")).status == 401
+            assert (await client.get("/api/preview?token=4321")).status == 200
 
         bridge.detach()
 

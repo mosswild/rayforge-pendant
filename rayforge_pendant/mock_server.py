@@ -189,6 +189,35 @@ class MockMachineBridge:
         logger.info("[mock] STOP / cancel_job")
         self._notify()
 
+    def get_job_preview(self) -> tuple[bytes, str]:
+        """Render a mock SVG machine-bed preview for standalone dev and tests."""
+        with self._lock:
+            px = max(0.0, min(400.0, self._pos["x"]))
+            py = max(0.0, min(400.0, self._pos["y"]))
+        # Map 400x400 mm bed (origin bottom-left) onto 440x260 viewBox
+        bx, by, bw, bh = 100, 18, 240, 224
+        hx = bx + (px / 400.0) * bw
+        hy = by + bh - (py / 400.0) * bh
+        grid_lines = []
+        for i in range(1, 8):
+            gx = bx + (bw / 8.0) * i
+            gy = by + (bh / 8.0) * i
+            grid_lines.append(f'<line x1="{gx:.1f}" y1="{by}" x2="{gx:.1f}" y2="{by+bh}" stroke="#1f2937" stroke-width="1"/>')
+            grid_lines.append(f'<line x1="{bx}" y1="{gy:.1f}" x2="{bx+bw}" y2="{gy:.1f}" stroke="#1f2937" stroke-width="1"/>')
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260">'
+            '<rect width="440" height="260" fill="#090d12"/>'
+            f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="#111720" stroke="#334155" stroke-width="1.5" rx="4"/>'
+            + "".join(grid_lines)
+            + '<rect x="152" y="74" width="136" height="108" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3" rx="4"/>'
+            + '<path d="M188 128 C188 104 214 96 220 120 C226 96 252 104 252 128 C252 146 232 154 220 144 C208 154 188 146 188 128 Z" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="2"/>'
+            + f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>'
+            + f'<text x="{bx+6}" y="{by+bh-6}" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">0,0</text>'
+            + f'<text x="{bx+bw-48}" y="{by+13}" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">400×400</text>'
+            + "</svg>"
+        )
+        return svg.encode("utf-8"), "image/svg+xml"
+
     def detach(self) -> None:
         if self._job_timer is not None:
             self._job_timer.cancel()

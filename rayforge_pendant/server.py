@@ -73,6 +73,7 @@ class PendantHttpServer:
         app.router.add_put("/api/layout", self._handle_put_layout)
         app.router.add_post("/api/action", self._handle_action)
         app.router.add_get("/api/webcam", self._handle_webcam)
+        app.router.add_get("/api/preview", self._handle_preview)
         app.router.add_get("/ws", self._handle_ws)
         app.router.add_get("/", self._handle_index)
         app.router.add_get("/{tail:.*}", self._handle_static)
@@ -437,6 +438,21 @@ class PendantHttpServer:
         except Exception as exc:  # noqa: BLE001
             return web.json_response(
                 {"error": f"Webcam unreachable: {exc}"},
+                status=503,
+            )
+
+    async def _handle_preview(self, request: web.Request) -> web.Response:
+        _ = request
+        try:
+            data, content_type = await asyncio.to_thread(self._bridge.get_job_preview)
+            return web.Response(
+                body=data,
+                content_type=content_type,
+                headers={"Cache-Control": "no-store"},
+            )
+        except Exception as exc:  # noqa: BLE001
+            return web.json_response(
+                {"error": f"Job preview unavailable: {exc}"},
                 status=503,
             )
 

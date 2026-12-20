@@ -9,8 +9,9 @@ import {
   sendAction,
 } from "./api";
 import type { MachineState, PendantLayout, PendantTile } from "./types";
-import { StatusBar } from "./components/StatusBar";
+import { StatusBar, type PreviewMode } from "./components/StatusBar";
 import { WebcamPanel } from "./components/WebcamPanel";
+import { JobPreviewPanel } from "./components/JobPreviewPanel";
 import { JogPanel } from "./components/JogPanel";
 import { TileGrid } from "./components/TileGrid";
 import { EditInspector } from "./components/EditInspector";
@@ -30,7 +31,7 @@ export const App: React.FC = () => {
     tiles: [],
   });
   const [webcamEnabled, setWebcamEnabled] = useState(false);
-  const [webcamOpen, setWebcamOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("none");
   const [editMode, setEditMode] = useState(false);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [inspectorStateTab, setInspectorStateTab] = useState<"on" | "off">("on");
@@ -256,8 +257,10 @@ export const App: React.FC = () => {
         state={state}
         wsConnected={wsConnected}
         webcamEnabled={webcamEnabled}
-        webcamOpen={webcamOpen}
-        onToggleWebcam={() => setWebcamOpen((o) => !o)}
+        previewMode={previewMode}
+        onTogglePreview={(target) =>
+          setPreviewMode((cur) => (cur === target ? "none" : target))
+        }
         editMode={editMode}
         onToggleEdit={() => {
           setEditMode((m) => !m);
@@ -267,7 +270,15 @@ export const App: React.FC = () => {
       />
 
       <main className="pendant-main">
-        {!editMode && <WebcamPanel token={token} open={webcamEnabled && webcamOpen} />}
+        {!editMode && (
+          <WebcamPanel
+            token={token}
+            open={webcamEnabled && previewMode === "webcam"}
+          />
+        )}
+        {!editMode && (
+          <JobPreviewPanel token={token} open={previewMode === "job"} />
+        )}
 
         {!editMode && (
           <JogPanel

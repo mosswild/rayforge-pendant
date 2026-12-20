@@ -30,6 +30,7 @@ class MachineBridge(Protocol):
     def send_job(self) -> None: ...
     def pause_resume(self) -> None: ...
     def cancel_job(self) -> None: ...
+    def get_job_preview(self) -> tuple[bytes, str]: ...
     def detach(self) -> None: ...
 
 
@@ -433,6 +434,43 @@ class RayforgeMachineBridge:
             cmd.cancel_job(machine)
 
         self._run_on_main(_do)
+
+    def get_job_preview(self) -> tuple[bytes, str]:
+        """Snapshot Rayforge's live canvas widget to PNG bytes on the GTK main thread."""
+        def _do() -> bytes:
+            import gi
+
+            gi.require_version("Gtk", "4.0")
+            gi.require_version("Graphene", "1.0")
+            from gi.repository import Graphene, Gtk
+
+            widget = getattr(self._window, "surface", None)
+            if widget is None:
+                raise RuntimeError("Rayforge canvas surface is unavailable")
+            width = widget.get_width()
+            height = widget.get_height()
+            if width <= 0 or height <= 0:
+                raise RuntimeError("Rayforge canvas is not currently visible")
+            paintable = Gtk.WidgetPaintable.new(widget)
+            snapshot = Gtk.Snapshot.new()
+            paintable.snapshot(snapshot, width, height)
+            node = snapshot.to_node()
+            if node is None:
+                raise RuntimeError("Rayforge canvas rendered nothing")
+            native = widget.get_native()
+            if native is None:
+                raise RuntimeError("Rayforge canvas has no native surface")
+            renderer = native.get_renderer()
+            if renderer is None:
+                raise RuntimeError("Rayforge canvas has no renderer")
+            bounds = Graphene.Rect().init(0, 0, width, height)
+            texture = renderer.render_texture(node, bounds)
+            data = texture.save_to_png_bytes().get_data()
+            if not data:
+                raise RuntimeError("Failed to encode canvas snapshot")
+            return bytes(data)
+
+        return self._run_on_main(_do), "image/png"
 
     def detach(self) -> None:
         self._disconnect_machine_signals()
