@@ -35,6 +35,7 @@ export const App: React.FC = () => {
   const [previewMode, setPreviewMode] = useState<PreviewMode>("none");
   const [editMode, setEditMode] = useState(false);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
+  const [draftNewTile, setDraftNewTile] = useState<PendantTile | null>(null);
   const [inspectorStateTab, setInspectorStateTab] = useState<"on" | "off">("on");
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
   const [commandDialogOpen, setCommandDialogOpen] = useState(false);
@@ -215,12 +216,28 @@ export const App: React.FC = () => {
       show_label: true,
     } as PendantTile;
 
-    const next = { ...layout, tiles: [...layout.tiles, newTile] };
-    persistLayout(next, true);
+    setDraftNewTile(newTile);
     setSelectedTileId(newTile.id);
   };
 
+  const handleConfirmAddTile = () => {
+    if (!draftNewTile) return;
+    const next = { ...layout, tiles: [...layout.tiles, draftNewTile] };
+    setDraftNewTile(null);
+    setSelectedTileId(null);
+    persistLayout(next, true);
+  };
+
+  const handleCancelDraftTile = () => {
+    setDraftNewTile(null);
+    setSelectedTileId(null);
+  };
+
   const handleDeleteTile = (id: string) => {
+    if (draftNewTile && draftNewTile.id === id) {
+      handleCancelDraftTile();
+      return;
+    }
     const next = {
       ...layout,
       tiles: layout.tiles.filter((t) => t.id !== id),
@@ -230,6 +247,10 @@ export const App: React.FC = () => {
   };
 
   const handleUpdateTile = (updated: PendantTile) => {
+    if (draftNewTile && draftNewTile.id === updated.id) {
+      setDraftNewTile(updated);
+      return;
+    }
     const next = {
       ...layout,
       tiles: layout.tiles.map((t) => (t.id === updated.id ? updated : t)),
@@ -252,10 +273,19 @@ export const App: React.FC = () => {
     }
   };
 
-  const selectedTile =
-    editMode && selectedTileId
+  const isEditingNew = Boolean(
+    editMode && draftNewTile && selectedTileId === draftNewTile.id,
+  );
+  const selectedTile = isEditingNew
+    ? draftNewTile
+    : editMode && selectedTileId
       ? layout.tiles.find((t) => t.id === selectedTileId) || null
       : null;
+
+  const displayLayout: PendantLayout =
+    editMode && draftNewTile
+      ? { ...layout, tiles: [...layout.tiles, draftNewTile] }
+      : layout;
 
   return (
     <div className="pendant-shell">
@@ -271,6 +301,7 @@ export const App: React.FC = () => {
         onToggleEdit={() => {
           setEditMode((m) => !m);
           setSelectedTileId(null);
+          setDraftNewTile(null);
         }}
         onAddTile={handleAddTile}
       />
@@ -301,14 +332,28 @@ export const App: React.FC = () => {
         )}
 
         <TileGrid
-          layout={layout}
+          layout={displayLayout}
           state={state}
           editMode={editMode}
           selectedTileId={selectedTileId}
           inspectorStateTab={inspectorStateTab}
-          onSelectTile={setSelectedTileId}
+          onSelectTile={(id) => {
+            if (draftNewTile && id !== draftNewTile.id) {
+              setDraftNewTile(null);
+            }
+            setSelectedTileId(id);
+          }}
           onTilePress={handleTilePress}
-          onUpdateTiles={(tiles) => persistLayout({ ...layout, tiles }, true)}
+          onUpdateTiles={(tiles) => {
+            if (draftNewTile) {
+              const movedDraft = tiles.find((t) => t.id === draftNewTile.id);
+              if (movedDraft) setDraftNewTile(movedDraft);
+              const existing = tiles.filter((t) => t.id !== draftNewTile.id);
+              persistLayout({ ...layout, tiles: existing }, true);
+            } else {
+              persistLayout({ ...layout, tiles }, true);
+            }
+          }}
           onDeleteTile={handleDeleteTile}
           onAddTileAt={(col, row) => handleAddTile(col, row)}
         />
@@ -325,9 +370,11 @@ export const App: React.FC = () => {
           tile={selectedTile}
           macros={state?.macros || []}
           stateTab={inspectorStateTab}
+          isNew={isEditingNew}
           onStateTabChange={setInspectorStateTab}
           onChange={handleUpdateTile}
-          onClose={() => setSelectedTileId(null)}
+          onClose={isEditingNew ? handleCancelDraftTile : () => setSelectedTileId(null)}
+          onConfirmAdd={handleConfirmAddTile}
         />
       ) : (
         <StopBar

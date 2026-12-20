@@ -32,18 +32,22 @@ interface EditInspectorProps {
   tile: PendantTile | null;
   macros: MacroInfo[];
   stateTab: "on" | "off";
+  isNew?: boolean;
   onStateTabChange: (tab: "on" | "off") => void;
   onChange: (updated: PendantTile) => void;
   onClose: () => void;
+  onConfirmAdd?: () => void;
 }
 
 export const EditInspector: React.FC<EditInspectorProps> = ({
   tile,
   macros,
   stateTab,
+  isNew = false,
   onStateTabChange,
   onChange,
   onClose,
+  onConfirmAdd,
 }) => {
 
   if (!tile) return null;
@@ -140,10 +144,27 @@ export const EditInspector: React.FC<EditInspectorProps> = ({
   return (
     <aside className="inspector-sheet" aria-label="Tile inspector">
       <div className="inspector-handle-row">
-        <span className="inspector-title">Customize Tile</span>
-        <button type="button" className="chip-btn" onClick={onClose}>
-          Close
-        </button>
+        <span className="inspector-title">{isNew ? "Add Tile" : "Customize Tile"}</span>
+        <div className="status-actions">
+          {isNew ? (
+            <>
+              <button type="button" className="chip-btn" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="chip-btn chip-primary"
+                onClick={onConfirmAdd}
+              >
+                Add
+              </button>
+            </>
+          ) : (
+            <button type="button" className="chip-btn" onClick={onClose}>
+              Close
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="inspector-body">
