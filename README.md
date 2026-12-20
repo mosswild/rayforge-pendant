@@ -85,13 +85,17 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
 
 ## Quick Start
 
-### 1. Install into Rayforge (macOS)
+### 1. Install into Rayforge (macOS & Linux)
 ```bash
 git clone git@github.com:mosswild/rayforge-pendant.git
 cd rayforge-pendant
 ./scripts/install-dev.sh
 ```
-This builds the React + TypeScript + Vite bundle into `rayforge_pendant/static/` (also prebuilt in the repo) and symlinks the addon into `~/Library/Application Support/rayforge/addons/rayforge-pendant`. Restart Rayforge and open **Tools → Web Pendant & QR Code...** to scan the QR code from your phone (in iOS Safari, tap **Share → Add to Home Screen** for full-screen PWA mode).
+This builds the React + TypeScript + Vite bundle into `rayforge_pendant/static/` (or uses the prebuilt bundle if Node/npm isn't installed) and symlinks the addon into Rayforge's `addons/` directory.
+
+On **Windows**, clone or copy this folder into `%APPDATA%\rayforge\addons\rayforge-pendant`.
+
+Restart Rayforge and open **Tools → Web Pendant & QR Code...** to scan the QR code from your phone (in iOS Safari, tap **Share → Add to Home Screen** for full-screen PWA mode).
 
 ### 2. Develop & Test Without Rayforge (Standalone Mock Mode)
 ```bash
@@ -108,9 +112,19 @@ pytest tests/
 cd web && npm run build
 ```
 
+---
+
+## Limitations & Known Caveats
+
+- **Rayforge API version (`1.15.0-beta5+`, `api_version: 27`):** Built against Rayforge's current 1.15 beta internal hooks (`MachineCmd`, `TrackedPreferencesPage`, `MenuPlacement`). Future Rayforge releases may require minor API updates.
+- **Optimistic toggle macro state:** G-code controllers don't report whether arbitrary custom macros (e.g., `Enclosure Fan` or `Crosshair`) are currently ON or OFF, so composite `toggle_macro` tiles track state in memory and can drift if toggled outside the pendant. *(Built-in `Pointer Alignment` is synced directly from Rayforge.)*
+- **HTTP/HTTPS webcams only:** The webcam proxy supports OctoPrint, mjpg-streamer, uStreamer, ESP32-CAM, and IP cameras. USB webcams attached directly to the host computer are not streamed yet.
+- **Local Wi-Fi HTTP only:** Designed strictly for trusted home/workshop LANs (`0.0.0.0:8765`). Traffic is plain HTTP (even with the optional PIN enabled) and should not be exposed to the public internet. Host firewalls must allow incoming LAN connections to Rayforge on port `8765`.
+- **XYZ jogging only:** Rotary (`A`/`B` axis) jog controls are not yet implemented.
+- **Job status without % progress:** Displays live `IDLE` / `RUN` / `HOLD` / `ALARM` status, but does not yet show a job completion progress bar or ETA.
+
 ## Target Environment
-- **Host:** macOS, Rayforge `1.15.0-beta5+` (Python 3.12, GTK4 / libadwaita, bundled `aiohttp`)
+- **Host:** macOS / Linux / Windows running Rayforge `1.15.0-beta5+` (driver-agnostic: GRBL, Smoothieware, Marlin, Ruida, xTool, Epilog, OctoPrint)
 - **Mobile Target:** iPhone 15 Pro Max (iOS Safari / Home Screen PWA — `430 × 932 pt`, Dynamic Island & home-indicator safe areas), plus tablets and desktop browsers
-- **Machine:** Snapmaker Artisan (40W & 10W Diode Lasers) via OctoPrint
 
 See [DESIGN.md](DESIGN.md) for Rayforge addon API details, hooks, and thread-safety notes.

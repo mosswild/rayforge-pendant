@@ -46,7 +46,10 @@ class RayforgeMachineBridge:
         self._listeners: list[Callable[[dict[str, Any]], None]] = []
         self._toggle_states: dict[str, bool] = {}
         self._attached_machine: Any | None = None
+        self._attached_config: Any | None = None
         self._connected_signals: list[tuple[Any, Any]] = []
+        self._config_signals: list[tuple[Any, Any]] = []
+        self._attach_config_signal()
         self._attach_signals()
 
     def _run_on_main(self, func: Callable[..., Any], *args: Any) -> Any:
@@ -71,17 +74,44 @@ class RayforgeMachineBridge:
             raise box["error"]
         return box.get("result")
 
-    def _get_machine_main(self) -> Any | None:
+    def _get_config_main(self) -> Any | None:
         doc_editor = getattr(self._window, "doc_editor", None)
         context = getattr(doc_editor, "context", None) if doc_editor else None
         config = getattr(context, "config", None) if context else None
+        if config is not None:
+            return config
+        win_ctx = getattr(self._window, "context", None)
+        return getattr(win_ctx, "config", None) if win_ctx else None
+
+    def _get_machine_main(self) -> Any | None:
+        config = self._get_config_main()
         if config is not None and getattr(config, "machine", None) is not None:
             return config.machine
-        # Fallback if window exposes context directly
-        win_ctx = getattr(self._window, "context", None)
-        if win_ctx is not None and getattr(win_ctx, "config", None) is not None:
-            return getattr(win_ctx.config, "machine", None)
         return None
+
+    def _attach_config_signal(self) -> None:
+        """Listen for active-machine switches in Rayforge config."""
+        try:
+            config = self._get_config_main()
+            if config is None or config is self._attached_config:
+                return
+            self._attached_config = config
+            sig = getattr(config, "changed", None)
+            if sig is not None and hasattr(sig, "connect"):
+                sig.connect(self._on_config_changed)
+                self._config_signals.append((sig, self._on_config_changed))
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Could not attach Rayforge config signal: %s", exc)
+
+    def _on_config_changed(self, *args: Any, **kwargs: Any) -> None:
+        _ = (args, kwargs)
+        try:
+            machine = self._get_machine_main()
+            if machine is not self._attached_machine:
+                self._attach_signals()
+                self._notify(self._snapshot_on_main())
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Error handling Rayforge config change: %s", exc)
 
     def _get_machine_cmd_main(self) -> Any | None:
         return getattr(self._window, "machine_cmd", None)
@@ -406,5 +436,12 @@ class RayforgeMachineBridge:
 
     def detach(self) -> None:
         self._disconnect_machine_signals()
+        for sig, handler in self._config_signals:
+            try:
+                if hasattr(sig, "disconnect"):
+                    sig.disconnect(handler)
+            except Exception:  # noqa: BLE001
+                pass
+        self._config_signals.clear()
         with self._lock:
             self._listeners.clear()
