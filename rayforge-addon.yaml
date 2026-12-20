@@ -1,0 +1,23 @@
+name: rayforge_pendant
+display_name: "Web Pendant"
+description: "Touch-friendly local Wi-Fi web pendant for Rayforge macros, jogging, framing, and job control"
+long_description: |
+  Serves a mobile-first local Wi-Fi web pendant (PWA) directly from Rayforge.
+  Open it on your phone, tablet, or any browser on your local network—no
+  dedicated hardware or native app install required.
+
+  - **Unified 4-column tile grid**: single macros, composite ON/OFF macro
+    toggles, and built-in Rayforge actions (Pointer Alignment, Frame, Home,
+    Send Job, Pause/Resume) with live drag-and-resize edit mode
+  - **Safe jogging & job control**: tap-only X/Y/Z jogging, 1.2s press-and-hold
+    guard on Send Job, and an always-visible sticky red STOP bar
+  - **Optional webcam preview & PIN**: proxy your OctoPrint webcam feed and
+    optionally gate LAN access with a PIN embedded in the QR code
+api_version: 27
+default_state: "enabled"
+author:
+  name: "cfaber"
+provides:
+  frontend: "rayforge_pendant.frontend"
+license:
+  name: "MIT"

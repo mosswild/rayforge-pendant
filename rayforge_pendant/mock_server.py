@@ -1,0 +1,246 @@
+"""Standalone mock MachineBridge and dev server for iterating without Rayforge.
+
+Run with:
+    python3 -m rayforge_pendant.mock_server --port 8765
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from .config import PendantSettings, build_pendant_urls
+from .layout import LayoutStore, MacroInfo
+from .server import PendantHttpServer
+
+logger = logging.getLogger(__name__)
+
+ARTISAN_MOCK_MACROS: list[MacroInfo] = [
+    MacroInfo("9daf3e82-a630-408a-bf22-d0b3f7fd5392", "Crosshair On - 40W Diode Laser", ["M2000 L13 P1"]),
+    MacroInfo("beefe0e0-9fbc-48a7-b4cf-cbf038ac2c61", "Crosshair Off - 40W Diode Laser", ["M2000 L13 P0"]),
+    MacroInfo("ae986c41-25d0-483f-9fe5-e3804764613b", "Zero Origin at Crosshair", ["G92 X21.6 Y0 Z0"]),
+    MacroInfo("11111111-2222-3333-4444-555555555555", "Zero Origin Here", ["G92 X0 Y0 Z0"]),
+    MacroInfo("3b77acef-1814-432e-9894-16ee2193bc56", "Enclosure Fan On", ["M2000 W2 P100"]),
+    MacroInfo("4d957d1d-97af-48a5-a58f-e3e2d1cb2021", "Enclosure Fan Off", ["M2000 W2 P0"]),
+    MacroInfo("66666666-7777-8888-9999-aaaaaaaaaaaa", "Park Head (Upper Right)", ["G90", "G53 G0 X380 Y380 F3000"]),
+    MacroInfo("bbbbbbbb-cccc-dddd-eeee-ffffffffffff", "Return to Origin (Crosshair)", ["G90", "G0 X21.6 Y0 F3000"]),
+]
+
+
+class MockMachineBridge:
+    """In-memory mock Rayforge machine for local UI development and tests."""
+
+    def __init__(
+        self,
+        machine_uid: str = "mock-snapmaker-artisan",
+        machine_name: str = "Snapmaker Artisan",
+        macros: list[MacroInfo] | None = None,
+    ):
+        self.machine_uid = machine_uid
+        self.machine_name = machine_name
+        self._macros = list(macros) if macros is not None else list(ARTISAN_MOCK_MACROS)
+        self._lock = threading.Lock()
+        self._listeners: list[Callable[[dict[str, Any]], None]] = []
+        self._toggle_states: dict[str, bool] = {}
+        self._connected = True
+        self._status = "IDLE"
+        self._pointer_alignment = False
+        self._pos = {"x": 21.6, "y": 0.0, "z": 12.0}
+        self._job_timer: threading.Timer | None = None
+        self.action_log: list[tuple[str, Any]] = []
+
+    def add_state_listener(self, callback: Callable[[dict[str, Any]], None]) -> None:
+        with self._lock:
+            if callback not in self._listeners:
+                self._listeners.append(callback)
+
+    def remove_state_listener(self, callback: Callable[[dict[str, Any]], None]) -> None:
+        with self._lock:
+            if callback in self._listeners:
+                self._listeners.remove(callback)
+
+    def _notify(self) -> None:
+        snap = self.get_snapshot()
+        with self._lock:
+            listeners = list(self._listeners)
+        for cb in listeners:
+            try:
+                cb(snap)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def get_snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "machine_uid": self.machine_uid,
+                "machine_name": self.machine_name,
+                "connected": self._connected,
+                "status": self._status if self._connected else "DISCONNECTED",
+                "can_run_macros": self._connected and self._status == "IDLE",
+                "pointer_alignment_enabled": self._pointer_alignment,
+                "position": dict(self._pos),
+                "macros": [m.to_dict() for m in self._macros],
+                "toggle_states": dict(self._toggle_states),
+            }
+
+    def get_macros(self) -> list[MacroInfo]:
+        return list(self._macros)
+
+    def get_toggle_states(self) -> dict[str, bool]:
+        with self._lock:
+            return dict(self._toggle_states)
+
+    def set_toggle_state(self, tile_id: str, is_on: bool) -> None:
+        with self._lock:
+            self._toggle_states[tile_id] = bool(is_on)
+        self._notify()
+
+    def execute_macro(self, macro_uid: str) -> None:
+        with self._lock:
+            self.action_log.append(("macro", macro_uid))
+            if macro_uid == "ae986c41-25d0-483f-9fe5-e3804764613b":
+                self._pos = {"x": 21.6, "y": 0.0, "z": 0.0}
+            elif macro_uid == "11111111-2222-3333-4444-555555555555":
+                self._pos = {"x": 0.0, "y": 0.0, "z": 0.0}
+            elif macro_uid == "66666666-7777-8888-9999-aaaaaaaaaaaa":
+                self._pos["x"] = 380.0
+                self._pos["y"] = 380.0
+        logger.info("[mock] execute_macro %s", macro_uid)
+        self._notify()
+
+    def jog(self, axis: str, distance: float) -> None:
+        key = axis.lower()
+        if key not in ("x", "y", "z"):
+            raise ValueError(f"Invalid jog axis: {axis}")
+        with self._lock:
+            self._pos[key] = round(self._pos[key] + float(distance), 3)
+            self.action_log.append(("jog", (axis.upper(), float(distance))))
+        logger.info("[mock] jog %s %+g mm -> %s", axis.upper(), distance, self._pos)
+        self._notify()
+
+    def toggle_pointer_alignment(self) -> bool:
+        with self._lock:
+            self._pointer_alignment = not self._pointer_alignment
+            val = self._pointer_alignment
+            self.action_log.append(("pointer_alignment", val))
+        logger.info("[mock] pointer_alignment -> %s", val)
+        self._notify()
+        return val
+
+    def frame(self, outline: bool = False, overscan: bool = False) -> None:
+        with self._lock:
+            self.action_log.append(("frame", {"outline": outline, "overscan": overscan}))
+        logger.info("[mock] frame outline=%s overscan=%s", outline, overscan)
+        self._notify()
+
+    def home(self, axis: str = "all") -> None:
+        with self._lock:
+            if axis == "all":
+                self._pos = {"x": 0.0, "y": 0.0, "z": 0.0}
+            elif axis.lower() in self._pos:
+                self._pos[axis.lower()] = 0.0
+            self.action_log.append(("home", axis))
+        logger.info("[mock] home %s", axis)
+        self._notify()
+
+    def send_job(self) -> None:
+        with self._lock:
+            self._status = "RUN"
+            for tid in list(self._toggle_states):
+                if "crosshair" in tid.lower():
+                    self._toggle_states[tid] = False
+            self.action_log.append(("send_job", None))
+            if self._job_timer is not None:
+                self._job_timer.cancel()
+            self._job_timer = threading.Timer(8.0, self._finish_mock_job)
+            self._job_timer.daemon = True
+            self._job_timer.start()
+        logger.info("[mock] send_job started (auto-finishes in 8s)")
+        self._notify()
+
+    def _finish_mock_job(self) -> None:
+        with self._lock:
+            if self._status == "RUN":
+                self._status = "IDLE"
+        self._notify()
+
+    def pause_resume(self) -> None:
+        with self._lock:
+            if self._status == "RUN":
+                self._status = "HOLD"
+            elif self._status == "HOLD":
+                self._status = "RUN"
+            self.action_log.append(("pause_resume", self._status))
+        self._notify()
+
+    def cancel_job(self) -> None:
+        with self._lock:
+            if self._job_timer is not None:
+                self._job_timer.cancel()
+                self._job_timer = None
+            self._status = "IDLE"
+            self.action_log.append(("cancel_job", None))
+        logger.info("[mock] STOP / cancel_job")
+        self._notify()
+
+    def detach(self) -> None:
+        if self._job_timer is not None:
+            self._job_timer.cancel()
+            self._job_timer = None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run Rayforge Web Pendant in standalone mock mode")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--pin", default="")
+    parser.add_argument("--webcam-url", default="")
+    parser.add_argument("--data-dir", default="")
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    settings = PendantSettings(
+        enabled=True,
+        host=args.host,
+        port=args.port,
+        pin=args.pin,
+        webcam_url=args.webcam_url,
+    )
+    data_dir = Path(args.data_dir).expanduser() if args.data_dir else None
+    bridge = MockMachineBridge()
+    server = PendantHttpServer(
+        bridge=bridge,
+        settings=settings,
+        layout_store=LayoutStore(data_dir=data_dir),
+    )
+    server.start()
+    primary, ip_url = build_pendant_urls(server.port, settings.pin)
+    print(f"\n  Rayforge Web Pendant (MOCK MODE)\n  Local:   http://localhost:{server.port}/\n  Network: {primary}\n  IP:      {ip_url}\n")
+
+    stop_event = threading.Event()
+
+    def _handle_sig(signum: int, frame: Any) -> None:
+        _ = (signum, frame)
+        stop_event.set()
+
+    signal.signal(signal.SIGINT, _handle_sig)
+    signal.signal(signal.SIGTERM, _handle_sig)
+
+    try:
+        while not stop_event.is_set():
+            time.sleep(0.25)
+    finally:
+        server.stop()
+        bridge.detach()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
