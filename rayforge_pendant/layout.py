@@ -19,14 +19,20 @@ MAX_SPAN = 4
 VALID_KINDS = {"macro", "toggle_macro", "builtin"}
 VALID_BUILTINS = {
     "toggle_pointer_alignment",
+    "toggle_focus_laser",
     "frame",
     "frame_outline",
     "frame_overscan",
     "frame_outline_overscan",
+    "pointer_dry_run",
     "home_all",
     "home_x",
     "home_y",
     "home_z",
+    "move_to_origin",
+    "zero_origin",
+    "clear_alarm",
+    "reconnect",
     "send_job",
     "send_command",
     "pause_resume",
@@ -329,9 +335,12 @@ def sanitize_layout(data: Any) -> dict[str, Any]:
             if action not in VALID_BUILTINS:
                 continue
             base["action"] = action
-            if action == "toggle_pointer_alignment" or "on_state" in item:
-                base["on_state"] = _sanitize_state(item.get("on_state"), "pointer", "#38bdf8", "Pointer")
-                base["off_state"] = _sanitize_state(item.get("off_state"), "pointer", "#475569", "Pointer")
+            if action in ("toggle_pointer_alignment", "toggle_focus_laser") or "on_state" in item:
+                default_icon = "crosshair" if action == "toggle_focus_laser" else "pointer"
+                default_label = "Focus Laser" if action == "toggle_focus_laser" else "Pointer"
+                default_on_color = "#f59e0b" if action == "toggle_focus_laser" else "#38bdf8"
+                base["on_state"] = _sanitize_state(item.get("on_state"), default_icon, default_on_color, default_label)
+                base["off_state"] = _sanitize_state(item.get("off_state"), default_icon, "#475569", default_label)
             else:
                 base["label"] = str(item.get("label", action.replace("_", " ").title()))
                 base["icon"] = str(item.get("icon", "bolt"))

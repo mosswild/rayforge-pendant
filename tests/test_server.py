@@ -83,6 +83,13 @@ def test_health_state_actions_and_layout_sync(tmp_path: Path):
             assert r_gcode.status == 200
             assert ("gcode", "G92 X0 Y0") in bridge.action_log
 
+            # 5c. Additional builtin actions
+            r_focus = await client.post("/api/action", json={"type": "builtin", "action": "toggle_focus_laser"})
+            assert (await r_focus.json())["focus_laser_enabled"] is True
+            for action in ("pointer_dry_run", "move_to_origin", "zero_origin", "clear_alarm", "reconnect"):
+                r = await client.post("/api/action", json={"type": "builtin", "action": action})
+                assert r.status == 200
+
             # 6. PUT layout + WebSocket broadcast
             async with client.ws_connect("/ws") as ws:
                 init_msg = await ws.receive_json()

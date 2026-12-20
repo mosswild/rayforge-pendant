@@ -51,6 +51,7 @@ class MockMachineBridge:
         self._connected = True
         self._status = "IDLE"
         self._pointer_alignment = False
+        self._focus_laser = False
         self._pos = {"x": 21.6, "y": 0.0, "z": 12.0}
         self._job_timer: threading.Timer | None = None
         self.action_log: list[tuple[str, Any]] = []
@@ -84,6 +85,7 @@ class MockMachineBridge:
                 "status": self._status if self._connected else "DISCONNECTED",
                 "can_run_macros": self._connected and self._status == "IDLE",
                 "pointer_alignment_enabled": self._pointer_alignment,
+                "focus_laser_enabled": self._focus_laser,
                 "position": dict(self._pos),
                 "macros": [m.to_dict() for m in self._macros],
                 "toggle_states": dict(self._toggle_states),
@@ -132,6 +134,52 @@ class MockMachineBridge:
         logger.info("[mock] pointer_alignment -> %s", val)
         self._notify()
         return val
+
+    def toggle_focus_laser(self) -> bool:
+        with self._lock:
+            self._focus_laser = not self._focus_laser
+            val = self._focus_laser
+            self.action_log.append(("focus_laser", val))
+        logger.info("[mock] focus_laser -> %s", val)
+        self._notify()
+        return val
+
+    def pointer_dry_run(self) -> None:
+        with self._lock:
+            self.action_log.append(("pointer_dry_run", None))
+        logger.info("[mock] pointer_dry_run")
+        self._notify()
+
+    def move_to_origin(self) -> None:
+        with self._lock:
+            self._pos["x"] = 0.0
+            self._pos["y"] = 0.0
+            self.action_log.append(("move_to_origin", None))
+        logger.info("[mock] move_to_origin")
+        self._notify()
+
+    def zero_origin(self) -> None:
+        with self._lock:
+            self._pos = {"x": 0.0, "y": 0.0, "z": 0.0}
+            self.action_log.append(("zero_origin", None))
+        logger.info("[mock] zero_origin")
+        self._notify()
+
+    def clear_alarm(self) -> None:
+        with self._lock:
+            if self._status == "ALARM":
+                self._status = "IDLE"
+            self.action_log.append(("clear_alarm", None))
+        logger.info("[mock] clear_alarm")
+        self._notify()
+
+    def reconnect(self) -> None:
+        with self._lock:
+            self._connected = True
+            self._status = "IDLE"
+            self.action_log.append(("reconnect", None))
+        logger.info("[mock] reconnect")
+        self._notify()
 
     def frame(self, outline: bool = False, overscan: bool = False) -> None:
         with self._lock:

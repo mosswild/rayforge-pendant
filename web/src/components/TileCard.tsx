@@ -35,11 +35,17 @@ function resolveTileDisplay(
     };
   }
   if (tile.kind === "builtin") {
-    if (tile.action === "toggle_pointer_alignment" && tile.on_state && tile.off_state) {
-      const isOn =
-        previewState != null
-          ? previewState === "on"
+    if (
+      (tile.action === "toggle_pointer_alignment" ||
+        tile.action === "toggle_focus_laser") &&
+      tile.on_state &&
+      tile.off_state
+    ) {
+      const liveOn =
+        tile.action === "toggle_focus_laser"
+          ? Boolean(state?.focus_laser_enabled)
           : Boolean(state?.pointer_alignment_enabled);
+      const isOn = previewState != null ? previewState === "on" : liveOn;
       const visual = isOn ? tile.on_state : tile.off_state;
       return {
         icon: visual.icon,

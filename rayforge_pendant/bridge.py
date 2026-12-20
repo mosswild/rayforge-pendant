@@ -25,8 +25,14 @@ class MachineBridge(Protocol):
     def execute_macro(self, macro_uid: str) -> None: ...
     def jog(self, axis: str, distance: float) -> None: ...
     def toggle_pointer_alignment(self) -> bool: ...
+    def toggle_focus_laser(self) -> bool: ...
     def frame(self, outline: bool = False, overscan: bool = False) -> None: ...
+    def pointer_dry_run(self) -> None: ...
     def home(self, axis: str = "all") -> None: ...
+    def move_to_origin(self) -> None: ...
+    def zero_origin(self) -> None: ...
+    def clear_alarm(self) -> None: ...
+    def reconnect(self) -> None: ...
     def send_job(self) -> None: ...
     def send_gcode(self, gcode: str) -> None: ...
     def pause_resume(self) -> None: ...
@@ -47,6 +53,7 @@ class RayforgeMachineBridge:
         self._lock = threading.Lock()
         self._listeners: list[Callable[[dict[str, Any]], None]] = []
         self._toggle_states: dict[str, bool] = {}
+        self._focus_laser_on: bool = False
         self._attached_machine: Any | None = None
         self._attached_config: Any | None = None
         self._connected_signals: list[tuple[Any, Any]] = []
@@ -153,13 +160,15 @@ class RayforgeMachineBridge:
         _ = (args, kwargs)
         try:
             snapshot = self._snapshot_on_main()
-            # Auto-reset crosshair toggle tiles if machine enters RUN state.
+            # Auto-reset crosshair/focus toggle states if machine enters RUN state.
             if snapshot.get("status") == "RUN":
                 with self._lock:
+                    self._focus_laser_on = False
                     for tid in list(self._toggle_states):
                         if "crosshair" in tid.lower():
                             self._toggle_states[tid] = False
                 snapshot["toggle_states"] = dict(self._toggle_states)
+                snapshot["focus_laser_enabled"] = False
             self._notify(snapshot)
         except Exception as exc:  # noqa: BLE001
             logger.debug("Error broadcasting machine snapshot: %s", exc)
@@ -231,6 +240,7 @@ class RayforgeMachineBridge:
                 "status": "DISCONNECTED",
                 "can_run_macros": False,
                 "pointer_alignment_enabled": False,
+                "focus_laser_enabled": False,
                 "position": {"x": 0.0, "y": 0.0, "z": 0.0},
                 "macros": [],
                 "toggle_states": self.get_toggle_states(),
@@ -267,6 +277,7 @@ class RayforgeMachineBridge:
             "status": status_name,
             "can_run_macros": can_run,
             "pointer_alignment_enabled": pointer_on,
+            "focus_laser_enabled": self._focus_laser_on,
             "position": pos,
             "macros": [m.to_dict() for m in macros],
             "toggle_states": self.get_toggle_states(),
@@ -349,6 +360,113 @@ class RayforgeMachineBridge:
         val = self._run_on_main(_do)
         self._notify(self.get_snapshot())
         return val
+
+    def toggle_focus_laser(self) -> bool:
+        with self._lock:
+            target = not self._focus_laser_on
+
+        def _do() -> None:
+            machine = self._get_machine_main()
+            cmd = self._get_machine_cmd_main()
+            if machine is None or cmd is None:
+                raise RuntimeError("No active Rayforge machine")
+            heads = getattr(machine, "heads", None) or []
+            head = getattr(machine, "get_default_head", lambda: None)() or (heads[0] if heads else None)
+            if head is None:
+                raise RuntimeError("No laser head configured on active machine")
+            if target:
+                raw_pct = float(getattr(head, "focus_power_percent", 0.0) or 0.0)
+                percent = (raw_pct / 100.0) if raw_pct > 0 else 0.02
+            else:
+                percent = 0.0
+            cmd.set_focus_power(head, percent, machine=machine)
+
+        self._run_on_main(_do)
+        with self._lock:
+            self._focus_laser_on = target
+        self._notify(self.get_snapshot())
+        return target
+
+    def pointer_dry_run(self) -> None:
+        def _do() -> None:
+            machine = self._get_machine_main()
+            cmd = self._get_machine_cmd_main()
+            doc_editor = getattr(self._window, "doc_editor", None)
+            if machine is None or cmd is None:
+                raise RuntimeError("No active Rayforge machine")
+            task_mgr = getattr(doc_editor, "task_manager", None) if doc_editor else None
+            if task_mgr is not None:
+                task_mgr.add_coroutine(
+                    lambda _ctx: cmd.send_job(machine, pointer_dry_run=True),
+                    key="pointer-dry-run",
+                )
+            else:
+                raise RuntimeError("Rayforge task manager is unavailable")
+
+        self._run_on_main(_do)
+
+    def move_to_origin(self) -> None:
+        def _do() -> None:
+            machine = self._get_machine_main()
+            cmd = self._get_machine_cmd_main()
+            if machine is None or cmd is None:
+                raise RuntimeError("No active Rayforge machine")
+            cmd.move_to(machine, 0.0, 0.0)
+
+        self._run_on_main(_do)
+
+    def zero_origin(self) -> None:
+        def _do() -> None:
+            machine = self._get_machine_main()
+            doc_editor = getattr(self._window, "doc_editor", None)
+            if machine is None:
+                raise RuntimeError("No active Rayforge machine")
+            task_mgr = getattr(doc_editor, "task_manager", None) if doc_editor else None
+            if task_mgr is None:
+                raise RuntimeError("Rayforge task manager is unavailable")
+            if hasattr(machine, "set_work_origin_here"):
+                task_mgr.add_coroutine(
+                    lambda _ctx: machine.set_work_origin_here(),
+                    key="pendant-zero-origin",
+                )
+            else:
+                task_mgr.add_coroutine(
+                    lambda _ctx: machine.run_raw("G92 X0 Y0 Z0"),
+                    key="pendant-zero-origin",
+                )
+
+        self._run_on_main(_do)
+
+    def clear_alarm(self) -> None:
+        def _do() -> None:
+            machine = self._get_machine_main()
+            cmd = self._get_machine_cmd_main()
+            if machine is None or cmd is None:
+                raise RuntimeError("No active Rayforge machine")
+            cmd.clear_alarm(machine)
+
+        self._run_on_main(_do)
+
+    def reconnect(self) -> None:
+        def _do() -> None:
+            machine = self._get_machine_main()
+            doc_editor = getattr(self._window, "doc_editor", None)
+            if machine is None:
+                raise RuntimeError("No active Rayforge machine")
+            task_mgr = getattr(doc_editor, "task_manager", None) if doc_editor else None
+
+            async def _bounce(_ctx: Any) -> None:
+                if hasattr(machine, "disconnect"):
+                    await machine.disconnect()
+                if hasattr(machine, "connect"):
+                    await machine.connect()
+
+            if task_mgr is not None:
+                task_mgr.add_coroutine(_bounce, key="pendant-reconnect")
+            else:
+                raise RuntimeError("Rayforge task manager is unavailable")
+
+        self._run_on_main(_do)
 
     def frame(self, outline: bool = False, overscan: bool = False) -> None:
         def _do() -> None:

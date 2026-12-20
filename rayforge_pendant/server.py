@@ -320,6 +320,9 @@ class PendantHttpServer:
             if name == "toggle_pointer_alignment":
                 new_val = self._bridge.toggle_pointer_alignment()
                 return {"ok": True, "pointer_alignment_enabled": new_val}
+            if name == "toggle_focus_laser":
+                new_val = self._bridge.toggle_focus_laser()
+                return {"ok": True, "focus_laser_enabled": new_val}
             if name == "frame":
                 self._bridge.frame(outline=False, overscan=False)
                 return {"ok": True}
@@ -332,11 +335,26 @@ class PendantHttpServer:
             if name == "frame_outline_overscan":
                 self._bridge.frame(outline=True, overscan=True)
                 return {"ok": True}
+            if name == "pointer_dry_run":
+                self._bridge.pointer_dry_run()
+                return {"ok": True}
             if name == "home_all":
                 self._bridge.home("all")
                 return {"ok": True}
             if name in ("home_x", "home_y", "home_z"):
                 self._bridge.home(name.split("_")[1])
+                return {"ok": True}
+            if name == "move_to_origin":
+                self._bridge.move_to_origin()
+                return {"ok": True}
+            if name == "zero_origin":
+                self._bridge.zero_origin()
+                return {"ok": True}
+            if name == "clear_alarm":
+                self._bridge.clear_alarm()
+                return {"ok": True}
+            if name == "reconnect":
+                self._bridge.reconnect()
                 return {"ok": True}
             if name == "send_job":
                 self._bridge.send_job()

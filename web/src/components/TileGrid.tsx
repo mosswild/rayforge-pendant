@@ -78,10 +78,19 @@ export const TileGrid: React.FC<TileGridProps> = ({
   const canRun = Boolean(state?.can_run_macros);
 
   const isTileDisabled = (tile: PendantTile): boolean => {
+    if (tile.kind === "builtin" && tile.action === "reconnect") {
+      return false;
+    }
     if (!state?.connected) return true;
     if (tile.kind === "builtin") {
-      if (tile.action === "cancel_job" || tile.action === "pause_resume") return false;
-      if (tile.action === "toggle_pointer_alignment") return false;
+      if (
+        tile.action === "cancel_job" ||
+        tile.action === "pause_resume" ||
+        tile.action === "clear_alarm" ||
+        tile.action === "toggle_pointer_alignment"
+      ) {
+        return false;
+      }
     }
     return !canRun;
   };

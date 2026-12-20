@@ -13,14 +13,20 @@ export interface TileVisualState {
 
 export type BuiltinAction =
   | "toggle_pointer_alignment"
+  | "toggle_focus_laser"
   | "frame"
   | "frame_outline"
   | "frame_overscan"
   | "frame_outline_overscan"
+  | "pointer_dry_run"
   | "home_all"
   | "home_x"
   | "home_y"
   | "home_z"
+  | "move_to_origin"
+  | "zero_origin"
+  | "clear_alarm"
+  | "reconnect"
   | "send_job"
   | "send_command"
   | "pause_resume"
@@ -76,6 +82,7 @@ export interface MachineState {
   status: string;
   can_run_macros: boolean;
   pointer_alignment_enabled: boolean;
+  focus_laser_enabled?: boolean;
   position: { x: number; y: number; z: number };
   macros: MacroInfo[];
   toggle_states: Record<string, boolean>;

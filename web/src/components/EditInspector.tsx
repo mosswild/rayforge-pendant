@@ -7,19 +7,25 @@ import type {
 } from "../types";
 import { ACCENT_COLORS, ICON_NAMES, TileIcon } from "../icons";
 
-const BUILTIN_OPTIONS: { value: BuiltinAction; label: string }[] = [
-  { value: "toggle_pointer_alignment", label: "Pointer Alignment (Toggle)" },
-  { value: "frame", label: "Frame" },
-  { value: "frame_outline", label: "Frame Outline" },
-  { value: "frame_overscan", label: "Frame (with Overscan)" },
-  { value: "frame_outline_overscan", label: "Frame Outline (Overscan)" },
-  { value: "home_all", label: "Home All" },
-  { value: "home_x", label: "Home X" },
-  { value: "home_y", label: "Home Y" },
-  { value: "home_z", label: "Home Z" },
-  { value: "send_job", label: "Send Job (Confirm Dialog)" },
-  { value: "send_command", label: "Send Command (G-code)" },
-  { value: "pause_resume", label: "Pause / Resume" },
+const BUILTIN_OPTIONS: { value: BuiltinAction; label: string; defaultIcon?: string; defaultColor?: string }[] = [
+  { value: "toggle_pointer_alignment", label: "Pointer Alignment (Toggle)", defaultIcon: "pointer", defaultColor: "#38bdf8" },
+  { value: "toggle_focus_laser", label: "Focus Laser (Toggle)", defaultIcon: "crosshair", defaultColor: "#f59e0b" },
+  { value: "frame", label: "Frame", defaultIcon: "frame", defaultColor: "#a855f7" },
+  { value: "frame_outline", label: "Frame Outline", defaultIcon: "frame", defaultColor: "#a855f7" },
+  { value: "frame_overscan", label: "Frame (with Overscan)", defaultIcon: "frame", defaultColor: "#a855f7" },
+  { value: "frame_outline_overscan", label: "Frame Outline (Overscan)", defaultIcon: "frame", defaultColor: "#a855f7" },
+  { value: "pointer_dry_run", label: "Pointer Dry Run", defaultIcon: "pointer", defaultColor: "#38bdf8" },
+  { value: "home_all", label: "Home All", defaultIcon: "home", defaultColor: "#a855f7" },
+  { value: "home_x", label: "Home X", defaultIcon: "home", defaultColor: "#a855f7" },
+  { value: "home_y", label: "Home Y", defaultIcon: "home", defaultColor: "#a855f7" },
+  { value: "home_z", label: "Home Z", defaultIcon: "home", defaultColor: "#a855f7" },
+  { value: "move_to_origin", label: "Move to Origin", defaultIcon: "origin", defaultColor: "#38bdf8" },
+  { value: "zero_origin", label: "Zero Work Origin", defaultIcon: "crosshair-zero", defaultColor: "#38bdf8" },
+  { value: "clear_alarm", label: "Clear Alarm", defaultIcon: "bolt", defaultColor: "#f59e0b" },
+  { value: "reconnect", label: "Reconnect Machine", defaultIcon: "bolt", defaultColor: "#14b8a6" },
+  { value: "send_job", label: "Send Job (Confirm Dialog)", defaultIcon: "send", defaultColor: "#22c55e" },
+  { value: "send_command", label: "Send Command (G-code)", defaultIcon: "terminal", defaultColor: "#38bdf8" },
+  { value: "pause_resume", label: "Pause / Resume", defaultIcon: "pause", defaultColor: "#f59e0b" },
 ];
 
 interface EditInspectorProps {
@@ -45,7 +51,8 @@ export const EditInspector: React.FC<EditInspectorProps> = ({
   const isStateful =
     tile.kind === "toggle_macro" ||
     (tile.kind === "builtin" &&
-      tile.action === "toggle_pointer_alignment" &&
+      (tile.action === "toggle_pointer_alignment" ||
+        tile.action === "toggle_focus_laser") &&
       Boolean(tile.on_state && tile.off_state));
 
   const statefulTile = isStateful
@@ -209,33 +216,41 @@ export const EditInspector: React.FC<EditInspectorProps> = ({
               value={tile.action}
               onChange={(e) => {
                 const action = e.target.value as BuiltinAction;
-                if (action === "toggle_pointer_alignment") {
+                const meta = BUILTIN_OPTIONS.find((o) => o.value === action);
+                if (
+                  action === "toggle_pointer_alignment" ||
+                  action === "toggle_focus_laser"
+                ) {
+                  const isFocus = action === "toggle_focus_laser";
                   onChange({
                     ...tile,
                     action,
-                    on_state: tile.on_state || {
-                      icon: "pointer",
-                      color: "#38bdf8",
-                      label: "Pointer",
+                    on_state: {
+                      icon: isFocus ? "crosshair" : "pointer",
+                      color: isFocus ? "#f59e0b" : "#38bdf8",
+                      label: isFocus ? "Focus On" : "Pointer",
                     },
-                    off_state: tile.off_state || {
-                      icon: "pointer",
+                    off_state: {
+                      icon: isFocus ? "crosshair-off" : "pointer",
                       color: "#475569",
-                      label: "Pointer",
+                      label: isFocus ? "Focus Off" : "Pointer",
                     },
                   });
                 } else {
-                  const defaultLabel =
+                  const shortName =
                     action === "send_command"
                       ? "Send Command"
-                      : BUILTIN_OPTIONS.find((o) => o.value === action)?.label || action;
+                      : action === "send_job"
+                        ? "Send Job"
+                        : meta?.label || action;
                   onChange({
                     ...tile,
                     action,
                     on_state: undefined,
                     off_state: undefined,
-                    icon: action === "send_command" ? "terminal" : tile.icon,
-                    label: defaultLabel,
+                    icon: meta?.defaultIcon || tile.icon,
+                    color: meta?.defaultColor || tile.color,
+                    label: shortName,
                   });
                 }
               }}
