@@ -253,11 +253,70 @@ body,
   display: block;
 }
 
+.preview-stage {
+  touch-action: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.preview-stage.is-zoomed {
+  cursor: grab;
+}
+
+.preview-stage.is-zoomed:active {
+  cursor: grabbing;
+}
+
 .preview-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
+  transform-origin: center center;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.zoom-controls {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(13, 17, 23, 0.82);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(6px);
+}
+
+.zoom-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zoom-btn.zoom-readout {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  min-width: 42px;
+}
+
+.zoom-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .webcam-error {
