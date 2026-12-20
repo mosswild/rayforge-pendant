@@ -18,6 +18,7 @@ const BUILTIN_OPTIONS: { value: BuiltinAction; label: string }[] = [
   { value: "home_y", label: "Home Y" },
   { value: "home_z", label: "Home Z" },
   { value: "send_job", label: "Send Job (Confirm Dialog)" },
+  { value: "send_command", label: "Send Command (G-code)" },
   { value: "pause_resume", label: "Pause / Resume" },
 ];
 
@@ -224,13 +225,17 @@ export const EditInspector: React.FC<EditInspectorProps> = ({
                     },
                   });
                 } else {
+                  const defaultLabel =
+                    action === "send_command"
+                      ? "Send Command"
+                      : BUILTIN_OPTIONS.find((o) => o.value === action)?.label || action;
                   onChange({
                     ...tile,
                     action,
                     on_state: undefined,
                     off_state: undefined,
-                    label:
-                      BUILTIN_OPTIONS.find((o) => o.value === action)?.label || action,
+                    icon: action === "send_command" ? "terminal" : tile.icon,
+                    label: defaultLabel,
                   });
                 }
               }}

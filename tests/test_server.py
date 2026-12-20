@@ -76,6 +76,13 @@ def test_health_state_actions_and_layout_sync(tmp_path: Path):
             assert r_stop.status == 200
             assert bridge.get_snapshot()["status"] == "IDLE"
 
+            # 5b. Raw G-code command action
+            r_gcode_empty = await client.post("/api/action", json={"type": "gcode", "command": "   "})
+            assert r_gcode_empty.status == 400
+            r_gcode = await client.post("/api/action", json={"type": "gcode", "command": "G92 X0 Y0"})
+            assert r_gcode.status == 200
+            assert ("gcode", "G92 X0 Y0") in bridge.action_log
+
             # 6. PUT layout + WebSocket broadcast
             async with client.ws_connect("/ws") as ws:
                 init_msg = await ws.receive_json()

@@ -353,6 +353,13 @@ class PendantHttpServer:
             self._bridge.cancel_job()
             return {"ok": True}
 
+        if action_type == "gcode":
+            command = str(body.get("command") or "").strip()
+            if not command:
+                raise ValueError("G-code command cannot be empty")
+            self._bridge.send_gcode(command)
+            return {"ok": True}
+
         raise ValueError(f"Unknown action type: {action_type}")
 
     async def _handle_action(self, request: web.Request) -> web.Response:

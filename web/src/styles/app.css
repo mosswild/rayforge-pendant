@@ -1011,3 +1011,68 @@ dialog.confirm-dialog::backdrop {
 .confirm-btn:active {
   transform: scale(0.97);
 }
+
+/* Send G-code Command Dialog */
+.gcode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gcode-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.gcode-textarea:focus {
+  outline: 2px solid var(--sky);
+  outline-offset: -1px;
+}
+
+.gcode-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gcode-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.gcode-chip:hover,
+.gcode-chip:active {
+  border-color: var(--sky);
+  color: var(--text);
+}
+
+.gcode-send {
+  border: none;
+  background: var(--sky);
+  color: #06131d;
+}
+
+.gcode-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

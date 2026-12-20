@@ -22,6 +22,7 @@ export type BuiltinAction =
   | "home_y"
   | "home_z"
   | "send_job"
+  | "send_command"
   | "pause_resume"
   | "cancel_job";
 

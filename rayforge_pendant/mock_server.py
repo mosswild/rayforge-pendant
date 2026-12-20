@@ -189,6 +189,15 @@ class MockMachineBridge:
         logger.info("[mock] STOP / cancel_job")
         self._notify()
 
+    def send_gcode(self, gcode: str) -> None:
+        cleaned = "\n".join(line.strip() for line in gcode.splitlines() if line.strip())
+        if not cleaned:
+            raise ValueError("G-code command cannot be empty")
+        with self._lock:
+            self.action_log.append(("gcode", cleaned))
+        logger.info("[mock] send_gcode:\n%s", cleaned)
+        self._notify()
+
     def get_job_preview(self) -> tuple[bytes, str]:
         """Render a mock SVG machine-bed preview for standalone dev and tests."""
         with self._lock:

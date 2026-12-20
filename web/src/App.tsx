@@ -18,6 +18,7 @@ import { EditInspector } from "./components/EditInspector";
 import { StopBar } from "./components/StopBar";
 import { PinGate } from "./components/PinGate";
 import { SendJobDialog } from "./components/SendJobDialog";
+import { SendCommandDialog } from "./components/SendCommandDialog";
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string>(() => readStoredToken());
@@ -36,6 +37,7 @@ export const App: React.FC = () => {
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [inspectorStateTab, setInspectorStateTab] = useState<"on" | "off">("on");
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
+  const [commandDialogOpen, setCommandDialogOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const saveSeqRef = useRef<number>(0);
@@ -173,6 +175,10 @@ export const App: React.FC = () => {
       } else if (tile.kind === "builtin") {
         if (tile.action === "send_job") {
           setConfirmSendOpen(true);
+          return;
+        }
+        if (tile.action === "send_command") {
+          setCommandDialogOpen(true);
           return;
         }
         void handleAction({ type: "builtin", action: tile.action }, tile.label);
@@ -340,6 +346,15 @@ export const App: React.FC = () => {
         onConfirm={() => {
           setConfirmSendOpen(false);
           void handleAction({ type: "builtin", action: "send_job" }, "Job started");
+        }}
+      />
+
+      <SendCommandDialog
+        open={commandDialogOpen}
+        onCancel={() => setCommandDialogOpen(false)}
+        onSend={(command) => {
+          setCommandDialogOpen(false);
+          void handleAction({ type: "gcode", command }, "G-code sent");
         }}
       />
     </div>

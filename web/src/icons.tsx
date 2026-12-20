@@ -14,6 +14,7 @@ export const ICON_NAMES = [
   "pause",
   "lock",
   "bolt",
+  "terminal",
   "camera",
 ] as const;
 
@@ -149,6 +150,14 @@ export const TileIcon: React.FC<IconProps> = ({ name, size = 24, className }) =>
         <svg {...common}>
           <rect x="5" y="11" width="14" height="9" rx="2" />
           <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      );
+    case "terminal":
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <polyline points="7 10 10 13 7 16" />
+          <line x1="12" y1="16" x2="17" y2="16" />
         </svg>
       );
     case "camera":

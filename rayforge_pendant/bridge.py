@@ -28,6 +28,7 @@ class MachineBridge(Protocol):
     def frame(self, outline: bool = False, overscan: bool = False) -> None: ...
     def home(self, axis: str = "all") -> None: ...
     def send_job(self) -> None: ...
+    def send_gcode(self, gcode: str) -> None: ...
     def pause_resume(self) -> None: ...
     def cancel_job(self) -> None: ...
     def get_job_preview(self) -> tuple[bytes, str]: ...
@@ -432,6 +433,27 @@ class RayforgeMachineBridge:
             if machine is None or cmd is None:
                 raise RuntimeError("No active Rayforge machine")
             cmd.cancel_job(machine)
+
+        self._run_on_main(_do)
+
+    def send_gcode(self, gcode: str) -> None:
+        cleaned = "\n".join(line.strip() for line in gcode.splitlines() if line.strip())
+        if not cleaned:
+            raise ValueError("G-code command cannot be empty")
+
+        def _do() -> None:
+            machine = self._get_machine_main()
+            doc_editor = getattr(self._window, "doc_editor", None)
+            if machine is None:
+                raise RuntimeError("No active Rayforge machine")
+            task_mgr = getattr(doc_editor, "task_manager", None) if doc_editor else None
+            if task_mgr is not None:
+                task_mgr.add_coroutine(
+                    lambda _ctx: machine.run_raw(cleaned),
+                    key="pendant-raw-gcode",
+                )
+            else:
+                raise RuntimeError("Rayforge task manager is unavailable")
 
         self._run_on_main(_do)
 
