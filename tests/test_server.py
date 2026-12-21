@@ -38,7 +38,7 @@ def test_health_state_actions_and_layout_sync(tmp_path: Path):
             resp = await client.get("/api/state")
             assert resp.status == 200
             data = await resp.json()
-            assert data["state"]["machine_name"] == "Snapmaker Artisan"
+            assert data["state"]["machine_name"] == "Demo Laser (Mock)"
             assert len(data["layout"]["tiles"]) > 0
 
             # 3. Jog action

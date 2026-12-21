@@ -38,8 +38,8 @@ class MockMachineBridge:
 
     def __init__(
         self,
-        machine_uid: str = "mock-snapmaker-artisan",
-        machine_name: str = "Snapmaker Artisan",
+        machine_uid: str = "mock-demo-laser",
+        machine_name: str = "Demo Laser (Mock)",
         macros: list[MacroInfo] | None = None,
     ):
         self.machine_uid = machine_uid
