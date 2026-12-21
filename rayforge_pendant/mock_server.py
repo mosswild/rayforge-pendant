@@ -263,6 +263,8 @@ class MockMachineBridge:
 
     def get_job_preview(self) -> tuple[bytes, str]:
         """Render a mock SVG machine-bed preview for standalone dev and tests."""
+        import math
+
         with self._lock:
             px = max(0.0, min(400.0, self._pos["x"]))
             py = max(0.0, min(400.0, self._pos["y"]))
@@ -276,13 +278,37 @@ class MockMachineBridge:
             gy = by + (bh / 8.0) * i
             grid_lines.append(f'<line x1="{gx:.1f}" y1="{by}" x2="{gx:.1f}" y2="{by+bh}" stroke="#1f2937" stroke-width="1"/>')
             grid_lines.append(f'<line x1="{bx}" y1="{gy:.1f}" x2="{bx+bw}" y2="{gy:.1f}" stroke="#1f2937" stroke-width="1"/>')
+
+        # Build a crisp 12-tooth laser-cut gear outline centered at (220, 130)
+        cx, cy = 220.0, 130.0
+        teeth = 12
+        r_outer, r_inner = 48.0, 39.0
+        pts: list[str] = []
+        for i in range(teeth * 4):
+            ang = (i / (teeth * 4)) * 2.0 * math.pi
+            r = r_outer if (i % 4) in (1, 2) else r_inner
+            pts.append(f"{cx + r * math.cos(ang):.1f},{cy + r * math.sin(ang):.1f}")
+        gear_poly = " ".join(pts)
+
+        # 6 radial lightening holes inside the gear
+        holes = []
+        for k in range(6):
+            ang = (k / 6.0) * 2.0 * math.pi
+            x = cx + 25.0 * math.cos(ang)
+            y = cy + 25.0 * math.sin(ang)
+            holes.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6.5" fill="#111720" stroke="#f59e0b" stroke-width="1.6"/>'
+            )
+
         svg = (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260">'
             '<rect width="440" height="260" fill="#090d12"/>'
             f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="#111720" stroke="#334155" stroke-width="1.5" rx="4"/>'
             + "".join(grid_lines)
-            + '<rect x="152" y="74" width="136" height="108" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3" rx="4"/>'
-            + '<path d="M188 128 C188 104 214 96 220 120 C226 96 252 104 252 128 C252 146 232 154 220 144 C208 154 188 146 188 128 Z" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="2"/>'
+            + '<rect x="166" y="76" width="108" height="108" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3" rx="3"/>'
+            + f'<polygon points="{gear_poly}" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>'
+            + "".join(holes)
+            + f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="11" fill="#111720" stroke="#f59e0b" stroke-width="1.8"/>'
             + f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>'
             + f'<text x="{bx+6}" y="{by+bh-6}" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">0,0</text>'
             + f'<text x="{bx+bw-48}" y="{by+13}" fill="#64748b" font-family="ui-monospace,monospace" font-size="10">400×400</text>'
