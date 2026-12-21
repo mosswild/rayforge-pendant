@@ -28,17 +28,34 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
 
 ---
 
-## Live Job Preview, Webcam, Progress & Safety
+## Live Job Preview & Progress Tracking
+
+<table>
+  <tr>
+    <td width="300" align="center">
+      <img src="docs/screenshots/pendant_job_preview_progress.png" alt="Zoomable Job Preview and Live Progress Bar" width="270" />
+    </td>
+    <td valign="top">
+      <ul>
+        <li><strong>Zoomable Job Preview:</strong> Toggle a live snapshot of Rayforge's machine bed canvas with pinch-to-zoom, scroll-wheel zoom, drag-to-pan, double-tap zoom, and <code>− / 100% / +</code> buttons (mutually exclusive with the webcam panel).</li>
+        <li><strong>Live Job Progress Bar:</strong> Automatically appears during <code>RUN</code> / <code>HOLD</code> showing live <code>%</code> complete, elapsed time, and ETA (reads Rayforge's <code>JobMonitor</code> for direct drivers and falls back to OctoPrint's <code>/api/job</code>).</li>
+        <li><strong>Safe running state:</strong> Jogging and macro tiles automatically disable while a job is running, while the bottom <strong>STOP JOB</strong> bar lights up bright red for instant single-tap cancel.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Live Enclosure Webcam & Workshop Safety
 
 <table>
   <tr>
     <td valign="top">
       <ul>
-        <li><strong>Zoomable Job Preview:</strong> Toggle a live snapshot of Rayforge's machine bed canvas with pinch-to-zoom, scroll-wheel zoom, drag-to-pan, double-tap zoom, and <code>− / 100% / +</code> buttons (mutually exclusive with the webcam panel).</li>
-        <li><strong>Live Job Progress Bar:</strong> Automatically appears during <code>RUN</code> / <code>HOLD</code> showing live <code>%</code> complete, elapsed time, and ETA (reads Rayforge's <code>JobMonitor</code> for direct drivers and falls back to OctoPrint's <code>/api/job</code>).</li>
         <li><strong>Auto-detected webcam feed:</strong> Picks up HTTP/HTTPS cameras configured on your Rayforge machine (or override in <strong>Preferences → Web Pendant</strong> with an inline <strong>Preview</strong> test button) with flicker-free mobile frame preloading.</li>
         <li><strong>Two-step Send Job confirmation:</strong> Tapping <code>Send Job</code> opens a safety confirmation dialog (with <strong>Cancel</strong> focused by default) so an accidental bump can never fire the laser.</li>
-        <li><strong>Instant STOP JOB bar &amp; optional PIN:</strong> Muted while idle, bright red during <code>RUN</code> / <code>HOLD</code>, always single-tap immediate cancel, plus optional LAN PIN embedded in the QR code.</li>
+        <li><strong>Optional LAN PIN:</strong> Gate local network access in Preferences—the Rayforge QR code embeds the token for one-scan phone sign-in.</li>
       </ul>
     </td>
     <td width="300" align="center">
