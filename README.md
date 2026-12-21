@@ -130,7 +130,6 @@ cd web && npm run build
 - **HTTP/HTTPS webcams only:** The webcam proxy supports OctoPrint, mjpg-streamer, uStreamer, ESP32-CAM, and IP cameras. USB webcams attached directly to the host computer are not streamed yet.
 - **Local Wi-Fi HTTP only:** Designed strictly for trusted home/workshop LANs (`0.0.0.0:8765`). Traffic is plain HTTP (even with the optional PIN enabled) and should not be exposed to the public internet. Host firewalls must allow incoming LAN connections to Rayforge on port `8765`.
 - **XYZ jogging only:** Rotary (`A`/`B` axis) jog controls are not yet implemented.
-- **Job status without % progress:** Displays live `IDLE` / `RUN` / `HOLD` / `ALARM` status, but does not yet show a job completion progress bar or ETA.
 
 ## Target Environment
 - **Host:** macOS / Linux / Windows running Rayforge `1.15.0-beta5+` (driver-agnostic: GRBL, Smoothieware, Marlin, Ruida, xTool, Epilog, OctoPrint)

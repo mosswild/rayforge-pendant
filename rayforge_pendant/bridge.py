@@ -38,6 +38,7 @@ class MachineBridge(Protocol):
     def pause_resume(self) -> None: ...
     def cancel_job(self) -> None: ...
     def get_job_preview(self) -> tuple[bytes, str]: ...
+    def get_octoprint_endpoint(self) -> tuple[str, str] | None: ...
     def detach(self) -> None: ...
 
 
@@ -242,6 +243,7 @@ class RayforgeMachineBridge:
                 "pointer_alignment_enabled": False,
                 "focus_laser_enabled": False,
                 "position": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "job_progress": None,
                 "macros": [],
                 "toggle_states": self.get_toggle_states(),
                 "detected_webcam_url": "",
@@ -269,6 +271,24 @@ class RayforgeMachineBridge:
                     "z": round(float(wpos[2] or 0.0), 3),
                 }
 
+        job_progress: dict[str, Any] | None = None
+        cmd = self._get_machine_cmd_main()
+        monitor = getattr(cmd, "current_monitor", None) if cmd is not None else None
+        if monitor is not None:
+            try:
+                m_status = getattr(monitor, "status", None)
+                if m_status is not None:
+                    frac = getattr(m_status, "progress_fraction", None)
+                    elapsed = getattr(m_status, "elapsed_seconds", None)
+                    eta = getattr(m_status, "eta_seconds", None)
+                    job_progress = {
+                        "percent": round(float(frac) * 100.0, 1) if frac is not None else None,
+                        "elapsed_seconds": round(float(elapsed), 1) if elapsed is not None else None,
+                        "eta_seconds": round(float(eta), 1) if eta is not None else None,
+                    }
+            except Exception:  # noqa: BLE001
+                pass
+
         macros = self._extract_macros_on_main(machine)
         return {
             "machine_uid": str(getattr(machine, "id", None) or getattr(machine, "uid", None) or "default"),
@@ -279,6 +299,7 @@ class RayforgeMachineBridge:
             "pointer_alignment_enabled": pointer_on,
             "focus_laser_enabled": self._focus_laser_on,
             "position": pos,
+            "job_progress": job_progress,
             "macros": [m.to_dict() for m in macros],
             "toggle_states": self.get_toggle_states(),
             "detected_webcam_url": self._extract_webcam_url_on_main(machine),
@@ -611,6 +632,40 @@ class RayforgeMachineBridge:
             return bytes(data)
 
         return self._run_on_main(_do), "image/png"
+
+    def get_octoprint_endpoint(self) -> tuple[str, str] | None:
+        """Return (base_url, api_key) if the active machine uses OctoPrintDriver."""
+        import json
+
+        def _do() -> tuple[str, str] | None:
+            machine = self._get_machine_main()
+            if machine is None:
+                return None
+            driver_name = str(getattr(machine, "driver_name", "") or type(getattr(machine, "driver", None)).__name__)
+            if "octoprint" not in driver_name.lower():
+                return None
+            args = getattr(machine, "driver_args", None) or {}
+            host = str(args.get("host") or "").strip()
+            if not host:
+                return None
+            port = int(args.get("port") or 80)
+            path = str(args.get("path") or "/").strip("/")
+            raw_key = args.get("api_key") or ""
+            api_key = ""
+            if isinstance(raw_key, str) and raw_key:
+                try:
+                    parsed = json.loads(raw_key)
+                    if isinstance(parsed, dict):
+                        api_key = str(parsed.get("api_key") or parsed.get("access_token") or "")
+                    else:
+                        api_key = raw_key
+                except Exception:  # noqa: BLE001
+                    api_key = raw_key.strip()
+            prefix = f"/{path}" if path else ""
+            base = f"http://{host}:{port}{prefix}" if port != 80 else f"http://{host}{prefix}"
+            return base, api_key
+
+        return self._run_on_main(_do)
 
     def detach(self) -> None:
         self._disconnect_machine_signals()

@@ -44,6 +44,7 @@ class PendantHttpServer:
         self._thread: threading.Thread | None = None
         self._runner: web.AppRunner | None = None
         self._client_session: aiohttp.ClientSession | None = None
+        self._progress_task: asyncio.Task[None] | None = None
         self._ws_clients: set[web.WebSocketResponse] = set()
         self._started = threading.Event()
         self._error: BaseException | None = None
@@ -111,6 +112,13 @@ class PendantHttpServer:
             return
 
         async def _cleanup() -> None:
+            if self._progress_task is not None:
+                self._progress_task.cancel()
+                try:
+                    await self._progress_task
+                except asyncio.CancelledError:
+                    pass
+                self._progress_task = None
             for ws in list(self._ws_clients):
                 try:
                     await ws.close(code=1001, message=b"Server shutting down")
@@ -159,6 +167,7 @@ class PendantHttpServer:
         site = web.TCPSite(runner, self.settings.host, self.settings.port)
         await site.start()
         self._runner = runner
+        self._progress_task = asyncio.create_task(self._poll_job_progress_loop())
         addresses = runner.addresses
         if addresses:
             self.settings.port = addresses[0][1]
@@ -242,6 +251,56 @@ class PendantHttpServer:
             self._broadcast({"type": "state_update", **payload}),
             loop,
         )
+
+    async def _fetch_octoprint_progress(self) -> dict[str, Any] | None:
+        endpoint = await asyncio.to_thread(self._bridge.get_octoprint_endpoint)
+        if endpoint is None:
+            return None
+        base_url, api_key = endpoint
+        if self._client_session is None or self._client_session.closed:
+            timeout = aiohttp.ClientTimeout(total=None, sock_connect=2.0, sock_read=3.0)
+            self._client_session = aiohttp.ClientSession(timeout=timeout)
+        headers = {"X-Api-Key": api_key} if api_key else {}
+        try:
+            async with self._client_session.get(f"{base_url}/api/job", headers=headers) as resp:
+                if resp.status != 200:
+                    return None
+                data = await resp.json()
+                prog = data.get("progress") or {}
+                comp = prog.get("completion")
+                elapsed = prog.get("printTime")
+                eta = prog.get("printTimeLeft")
+                if comp is None and elapsed is None and eta is None:
+                    return None
+                return {
+                    "percent": round(float(comp), 1) if comp is not None else None,
+                    "elapsed_seconds": round(float(elapsed), 1) if elapsed is not None else None,
+                    "eta_seconds": round(float(eta), 1) if eta is not None else None,
+                }
+        except Exception:  # noqa: BLE001
+            return None
+
+    async def _poll_job_progress_loop(self) -> None:
+        """Periodically broadcast live job progress while a job is running/held."""
+        while True:
+            await asyncio.sleep(1.5)
+            if not self._ws_clients:
+                continue
+            try:
+                snap = await asyncio.to_thread(self._bridge.get_snapshot)
+                if snap.get("status") not in ("RUN", "HOLD"):
+                    continue
+                jp = snap.get("job_progress")
+                if not jp or jp.get("percent") is None:
+                    octo_jp = await self._fetch_octoprint_progress()
+                    if octo_jp is not None:
+                        snap = {**snap, "job_progress": octo_jp}
+                payload = self._full_payload(snap)
+                await self._broadcast({"type": "state_update", **payload})
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001
+                pass
 
     async def _broadcast(self, message: dict[str, Any]) -> None:
         if not self._ws_clients:

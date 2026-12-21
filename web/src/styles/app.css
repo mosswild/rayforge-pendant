@@ -236,6 +236,81 @@ body,
   transform: rotate(0deg);
 }
 
+/* Job Progress Bar */
+.job-progress-panel {
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.job-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.job-progress-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sky);
+}
+
+.job-progress-panel.is-paused .job-progress-label {
+  color: var(--amber);
+}
+
+.job-progress-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.job-progress-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.job-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, var(--sky));
+  transition: width 0.35s ease;
+}
+
+.job-progress-panel.is-paused .job-progress-fill {
+  background: linear-gradient(90deg, #d97706, var(--amber));
+}
+
+.job-progress-fill.indeterminate {
+  width: 38%;
+  animation: progressSlide 1.3s ease-in-out infinite;
+}
+
+@keyframes progressSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.job-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
 /* Webcam */
 .webcam-frame {
   position: relative;

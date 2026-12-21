@@ -12,6 +12,7 @@ import type { MachineState, PendantLayout, PendantTile } from "./types";
 import { StatusBar, type PreviewMode } from "./components/StatusBar";
 import { WebcamPanel } from "./components/WebcamPanel";
 import { JobPreviewPanel } from "./components/JobPreviewPanel";
+import { JobProgressBar } from "./components/JobProgressBar";
 import { JogPanel } from "./components/JogPanel";
 import { TileGrid } from "./components/TileGrid";
 import { EditInspector } from "./components/EditInspector";
@@ -307,6 +308,9 @@ export const App: React.FC = () => {
       />
 
       <main className="pendant-main">
+        {!editMode && state && (
+          <JobProgressBar status={state.status} progress={state.job_progress} />
+        )}
         {!editMode && (
           <WebcamPanel
             token={token}

@@ -75,6 +75,12 @@ export interface PendantLayout {
   tiles: PendantTile[];
 }
 
+export interface JobProgress {
+  percent: number | null;
+  elapsed_seconds: number | null;
+  eta_seconds: number | null;
+}
+
 export interface MachineState {
   machine_uid: string;
   machine_name: string;
@@ -84,6 +90,7 @@ export interface MachineState {
   pointer_alignment_enabled: boolean;
   focus_laser_enabled?: boolean;
   position: { x: number; y: number; z: number };
+  job_progress?: JobProgress | null;
   macros: MacroInfo[];
   toggle_states: Record<string, boolean>;
 }

@@ -54,6 +54,8 @@ class MockMachineBridge:
         self._focus_laser = False
         self._pos = {"x": 21.6, "y": 0.0, "z": 12.0}
         self._job_timer: threading.Timer | None = None
+        self._job_started_at: float | None = None
+        self._job_duration_s: float = 8.0
         self.action_log: list[tuple[str, Any]] = []
 
     def add_state_listener(self, callback: Callable[[dict[str, Any]], None]) -> None:
@@ -78,6 +80,16 @@ class MockMachineBridge:
 
     def get_snapshot(self) -> dict[str, Any]:
         with self._lock:
+            job_progress: dict[str, Any] | None = None
+            if self._status in ("RUN", "HOLD") and self._job_started_at is not None:
+                elapsed = max(0.0, time.monotonic() - self._job_started_at)
+                pct = min(100.0, (elapsed / self._job_duration_s) * 100.0)
+                eta = max(0.0, self._job_duration_s - elapsed)
+                job_progress = {
+                    "percent": round(pct, 1),
+                    "elapsed_seconds": round(elapsed, 1),
+                    "eta_seconds": round(eta, 1),
+                }
             return {
                 "machine_uid": self.machine_uid,
                 "machine_name": self.machine_name,
@@ -87,6 +99,7 @@ class MockMachineBridge:
                 "pointer_alignment_enabled": self._pointer_alignment,
                 "focus_laser_enabled": self._focus_laser,
                 "position": dict(self._pos),
+                "job_progress": job_progress,
                 "macros": [m.to_dict() for m in self._macros],
                 "toggle_states": dict(self._toggle_states),
             }
@@ -200,13 +213,14 @@ class MockMachineBridge:
     def send_job(self) -> None:
         with self._lock:
             self._status = "RUN"
+            self._job_started_at = time.monotonic()
             for tid in list(self._toggle_states):
                 if "crosshair" in tid.lower():
                     self._toggle_states[tid] = False
             self.action_log.append(("send_job", None))
             if self._job_timer is not None:
                 self._job_timer.cancel()
-            self._job_timer = threading.Timer(8.0, self._finish_mock_job)
+            self._job_timer = threading.Timer(self._job_duration_s, self._finish_mock_job)
             self._job_timer.daemon = True
             self._job_timer.start()
         logger.info("[mock] send_job started (auto-finishes in 8s)")
@@ -216,6 +230,7 @@ class MockMachineBridge:
         with self._lock:
             if self._status == "RUN":
                 self._status = "IDLE"
+                self._job_started_at = None
         self._notify()
 
     def pause_resume(self) -> None:
@@ -274,6 +289,9 @@ class MockMachineBridge:
             + "</svg>"
         )
         return svg.encode("utf-8"), "image/svg+xml"
+
+    def get_octoprint_endpoint(self) -> tuple[str, str] | None:
+        return None
 
     def detach(self) -> None:
         if self._job_timer is not None:
