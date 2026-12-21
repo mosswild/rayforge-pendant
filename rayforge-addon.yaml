@@ -10,13 +10,15 @@ long_description: |
     rocker, and tap-only `0.1 / 1 / 10 / 100 mm` step increments, collapsible
     into a slim `X · Y · Z` DRO bar
   - **Unified 4-column tile grid**: single macros, auto-paired ON/OFF toggle
-    macros, and built-in Rayforge actions (Pointer Alignment, Frame, Home,
-    Send Job, Pause/Resume) with live drag-and-resize edit mode
+    macros, and built-in Rayforge actions (Pointer Alignment, Focus Laser,
+    Frame, Pointer Dry Run, Home, Move/Zero Origin, Clear Alarm, Reconnect,
+    Send Job, Send Command G-code, Pause/Resume) with live drag-and-resize
+    edit mode
+  - **Live Job Preview, Webcam & Progress**: toggle between a zoomable
+    machine-bed job preview or an auto-detected HTTP/OctoPrint webcam feed,
+    plus a live job progress bar with elapsed time and ETA during runs
   - **Workshop safety**: two-step confirmation dialog on Send Job, instant
     single-tap STOP JOB bar, and optional PIN/token access control
-  - **Live webcam preview**: auto-detects HTTP/HTTPS cameras configured on
-    your Rayforge machine (e.g., OctoPrint) with an inline preview tester in
-    Preferences
 
   Open **Tools → Web Pendant & QR Code...** to scan the LAN URL from your
   phone, or configure port, webcam URL, and optional PIN under
