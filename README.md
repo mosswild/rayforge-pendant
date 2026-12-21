@@ -22,23 +22,23 @@
 Rayforge's built-in **Machine → Macros** submenu buries frequently used laser workflow commands (`Crosshair On/Off`, `Zero Origin at Crosshair`, `Enclosure Fan On/Off`, `Park Head`, `Return to Origin`) several clicks deep. Serving the pendant directly from a **Rayforge (`1.15.0-beta5+`) addon** lets you open it on your phone, tablet, or any browser on your local Wi-Fi—no dedicated hardware or native app install required—while keeping Rayforge as the **single source of truth**:
 
 - Reads macros, camera config, and live status directly from the active Rayforge machine profile (`machine.macros`, `machine.cameras`).
-- Triggers native Rayforge actions (**Pointer Alignment**, **Frame**, **Frame Outline**, **Home**, **Send Job**, **Pause/Resume**, **Jog**, **STOP JOB**) safely on the GTK main loop (`GLib.idle_add`).
+- Triggers native Rayforge actions (**Pointer Alignment**, **Focus Laser**, **Frame**, **Frame Outline**, **Pointer Dry Run**, **Home**, **Move/Zero Origin**, **Clear Alarm**, **Reconnect**, **Send Job**, **Send Command (G-code)**, **Pause/Resume**, **Jog**, **STOP JOB**) safely on the GTK main loop (`GLib.idle_add`).
 - **Compact circular jog pad:** Precision quarter-wedge XY ring, vertical `Z+ / Z−` pill rocker, and tap-only `0.1 / 1 / 10 / 100 mm` steps that collapse into a slim `X · Y · Z` DRO bar.
 - Uses Rayforge's bundled `aiohttp` with **zero extra Python dependencies**.
 
 ---
 
-## Live Enclosure Webcam & Workshop Safety
+## Live Job Preview, Webcam, Progress & Safety
 
 <table>
   <tr>
     <td valign="top">
       <ul>
-        <li><strong>Auto-detected camera feed:</strong> Automatically picks up HTTP/HTTPS cameras configured on your Rayforge machine (or override in <strong>Preferences → Web Pendant</strong> with an inline <strong>Preview</strong> test button).</li>
-        <li><strong>Flicker-free mobile streaming:</strong> Proxied through the addon with snapshot frame preloading so it works smoothly on iOS Safari without CORS issues.</li>
+        <li><strong>Zoomable Job Preview:</strong> Toggle a live snapshot of Rayforge's machine bed canvas with pinch-to-zoom, scroll-wheel zoom, drag-to-pan, double-tap zoom, and <code>− / 100% / +</code> buttons (mutually exclusive with the webcam panel).</li>
+        <li><strong>Live Job Progress Bar:</strong> Automatically appears during <code>RUN</code> / <code>HOLD</code> showing live <code>%</code> complete, elapsed time, and ETA (reads Rayforge's <code>JobMonitor</code> for direct drivers and falls back to OctoPrint's <code>/api/job</code>).</li>
+        <li><strong>Auto-detected webcam feed:</strong> Picks up HTTP/HTTPS cameras configured on your Rayforge machine (or override in <strong>Preferences → Web Pendant</strong> with an inline <strong>Preview</strong> test button) with flicker-free mobile frame preloading.</li>
         <li><strong>Two-step Send Job confirmation:</strong> Tapping <code>Send Job</code> opens a safety confirmation dialog (with <strong>Cancel</strong> focused by default) so an accidental bump can never fire the laser.</li>
-        <li><strong>Instant STOP JOB bar:</strong> Muted while idle, bright red during <code>RUN</code> / <code>HOLD</code>, and always single-tap immediate cancel.</li>
-        <li><strong>Optional LAN PIN:</strong> Gate local network access in Preferences—the Rayforge QR code embeds the token for one-scan phone sign-in.</li>
+        <li><strong>Instant STOP JOB bar &amp; optional PIN:</strong> Muted while idle, bright red during <code>RUN</code> / <code>HOLD</code>, always single-tap immediate cancel, plus optional LAN PIN embedded in the QR code.</li>
       </ul>
     </td>
     <td width="300" align="center">
@@ -78,8 +78,8 @@ Rayforge's built-in **Machine → Macros** submenu buries frequently used laser 
   <tr>
     <td valign="top">
       <ul>
-        <li><strong>Unified 4-column grid:</strong> Single Rayforge macros, composite <strong>ON/OFF toggle macros</strong> (auto-paired on first run for matching <code>On</code>/<code>Off</code> macros), and built-in Rayforge actions all live together.</li>
-        <li><strong>Drag &amp; corner-grip resize:</strong> Reorder tiles by dragging and resize directly via each tile's corner grip up to <code>4×4</code>.</li>
+        <li><strong>Unified 4-column grid:</strong> Single Rayforge macros, composite <strong>ON/OFF toggle macros</strong> (auto-paired on first run for matching <code>On</code>/<code>Off</code> macros), and 18 built-in Rayforge actions (including a direct <strong>Send Command</strong> G-code dialog with recent command history) all live together.</li>
+        <li><strong>Drag, resize &amp; tap-to-add:</strong> Reorder tiles by dragging, resize directly via each tile's corner grip up to <code>4×4</code>, or tap any empty <code>+</code> slot to preview and add a new tile (with <strong>Add / Cancel</strong> confirmation).</li>
         <li><strong>Per-state customization:</strong> Pick icons, accent colors, label visibility, and separate (or synced) <strong>ON / OFF</strong> visual states in the bottom inspector sheet.</li>
         <li><strong>Live multi-device sync:</strong> Layouts persist per machine and sync in real time across phones, tablets, and desktop browsers over WebSockets.</li>
       </ul>
